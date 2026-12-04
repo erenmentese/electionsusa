@@ -20,7 +20,7 @@ from pathlib import Path
 import pandas as pd
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import accuracy, articles as written, average, charts, check_data, config, dedupe, fetch_markets, history, og_cards, photos, pollsters, scorecard, usmap
+from . import accuracy, articles as written, average, charts, check_data, config, dedupe, fetch_markets, history, og_cards, photos, pollsters, scorecard, senate, usmap
 from .schema import MARKET_COLUMNS, POLL_COLUMNS, validate_polls
 
 # One nav on every page: the main sections, then a "More" menu
@@ -525,6 +525,7 @@ def build_states(render, dist: Path, states: dict[str, history.StateHistory],
     (dist / "og" / "states").mkdir(parents=True)
     ordered = list(states.values())
     index, csv_rows = [], []
+    senate_races = senate.all_races()
 
     for i, st in enumerate(ordered):
         answer = history.answer_sentence(st, nation)
@@ -543,7 +544,8 @@ def build_states(render, dist: Path, states: dict[str, history.StateHistory],
         last = history.last_vote_sentence(st)
         render("state.html", st.path, title=f"{st.name} Presidential Voting History & Results by Year",
                description=f"{last} Results since 1976, with margins and electoral votes.", answer=answer, last=last,
-               questions=history.state_questions(st), st=st, rows=rows, chart=chart, colors=colors, picked=st.picked_winner(nation),
+               questions=history.state_questions(st) + (senate.questions(st.name, senate_races[st.po]) if st.po in senate_races else []),
+               senate=list(reversed(senate_races.get(st.po, []))), senate_label=senate.label, describe=senate.describe, st=st, rows=rows, chart=chart, colors=colors, picked=st.picked_winner(nation),
                lean=history.fmt_lean(st.lean(nation)), nation_label=history.fmt_margin(nat.margin, nat.dem, nat.rep),
                prev=ordered[i - 1] if i else None, next=ordered[i + 1] if i + 1 < len(ordered) else None,
                crumb=st.name, trail=hub, og_image=f"/og/states/{st.slug}.png", ld_dataset=ld, lastmod=revised)

@@ -71,6 +71,31 @@
   <p class="muted small">Winner highlighted. Percentages are of all votes cast, so Democrat + Republican + Other = 100. Lean is the state's margin minus the national popular-vote margin. Rows marked ⓘ name a third-party candidate above 5% or a split electoral vote.</p>
 </section>
 
+{% if senate %}
+<section class="section" id="senate">
+  <div class="section-head"><h2>U.S. Senate elections since 1976</h2></div>
+  <div class="table-scroll">
+  <table class="table">
+    <thead><tr><th>Election</th><th>Winner</th><th class="num">%</th><th>Runner-up</th><th class="num">%</th><th class="num">Margin</th></tr></thead>
+    <tbody>
+    {% for r in senate %}
+    {% set w, ru = r.winner, r.runner_up %}
+    <tr>
+      <td class="nowrap">{{ describe(r) }}</td>
+      <td class="win" style="--c: {{ colors.DEM if w.party == 'D' else colors.REP if w.party == 'R' else '#6b7280' }}">{{ w.name }} ({{ w.party }}){% if r.note %}<span class="note" title="{{ r.note }}">ⓘ</span>{% endif %}</td>
+      <td class="num">{% if r.pct(w) is not none %}{{ "%.1f" % r.pct(w) }}{% elif r.unopposed %}unopposed{% else %}–{% endif %}</td>
+      <td>{% if ru and not r.unopposed %}{{ ru.name }} ({{ ru.party }}){% endif %}</td>
+      <td class="num">{% if ru and r.pct(ru) is not none %}{{ "%.1f" % r.pct(ru) }}{% endif %}</td>
+      <td class="num nowrap">{% if r.margin is not none %}{{ w.party }}+{{ "%.1f" % r.margin }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted small">D Democrat, R Republican, I independent, O other party. Percentages are of all votes cast in the final round; runoffs show the runoff result. {% if st.po == "LA" %}Louisiana's source totals mix rounds, so only winners are shown. {% endif %}Certified results through 2024 from the MIT Election Data and Science Lab (CC0); special elections held outside November are added from state canvasses. 2026 rows show the winner as called by news organizations; vote shares will be added once the state certifies its results.</p>
+</section>
+{% endif %}
+
 <section class="section prose">
   <h2>About these numbers</h2>
   <p>Vote counts are the certified state results compiled by the MIT Election Data and Science Lab from the Clerk of the U.S. House's official statistics and released under CC0. Electoral votes follow the Census Bureau's House apportionment in force at each election. They are shown as the state's result pledged them; the few electors who voted otherwise or abstained (one each in 1976, 1988, 2000 and 2004; seven in 2016) are not reflected.{% if st.po in ("ME", "NE") %} {{ st.name }} awards two electoral votes to the statewide winner and one to the winner of each congressional district, so its votes can split.{% endif %}</p>
