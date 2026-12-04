@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import figure %}
+{% from "_macros.html" import ad, figure %}
 {% block content %}
 <article>
 <header class="page-head">
@@ -10,6 +10,7 @@
 <section class="figures">
   {% for s in cards %}{{ figure(s) }}{% endfor %}
 </section>
+{{ ad("hub2028-mid") }}
 {% if links %}
 <section class="section">
   <div class="section-head"><h2>{{ links_heading }}</h2></div>

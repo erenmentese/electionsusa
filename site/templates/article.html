@@ -4,6 +4,7 @@
 <meta property="article:modified_time" content="{{ article.modified.isoformat() }}">
 <script type="application/ld+json">{{ ld_article | tojson }}</script>
 {% endblock %}
+{% from "_macros.html" import ad, explore %}
 {% block content %}
 <article class="prose">
 <header class="page-head">
@@ -11,8 +12,9 @@
   <h1>{{ article.headline }}</h1>
   <p class="sub">{{ article.dek }}</p>
 </header>
+{% set ns = namespace(heads=0) %}
 {% for block in article.body %}
-{% if block.h %}<h2>{{ block.h }}</h2>{% endif %}
+{% if block.h %}{% set ns.heads = ns.heads + 1 %}{% if ns.heads == 2 %}{{ ad("article-mid") }}{% endif %}<h2>{{ block.h }}</h2>{% endif %}
 {% if block.p %}<p>{{ block.p | safe }}</p>{% endif %}
 {% if block.bullets %}<ul>{% for item in block.bullets %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
 {% if block.table %}
@@ -22,4 +24,12 @@
 {% endfor %}
 <p class="muted small">Numbers on this page are computed from the <a href="/data/">open dataset</a> each time the site is rebuilt. Method: <a href="/methodology/">methodology</a>. Corrections: <a href="/corrections/">corrections log</a>.</p>
 </article>
+{% if more %}
+<section class="section" aria-labelledby="more-h">
+  <div class="section-head"><h2 id="more-h">More analysis</h2><a href="/analysis/">All analysis</a></div>
+  <ul class="related">{% for m in more %}<li><a href="{{ m.path }}"><span class="t">{{ m.headline }}</span><span class="v">{{ m.published.strftime("%b %-d, %Y") }}</span></a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{{ ad("article-bottom") }}
+{{ explore(article.path) }}
 {% endblock %}

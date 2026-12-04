@@ -1054,9 +1054,11 @@ def build_accuracy_and_analysis(render, dist: Path, polls: pd.DataFrame, average
         articles.append(a)
     articles += written.load(as_of)
     byline = (config.SITE["editor"].get("name") or config.SITE["author"])
+    newest = sorted(articles, key=lambda a: a["published"], reverse=True)
     for a in articles:
         og = f"/og/{a.get('og') or MIDTERM_RACE}.png"
-        render("article.html", a["path"], article=a, byline=byline, ld_article=article_ld(a, og),
+        more = [m for m in newest if m["path"] != a["path"]][:4]
+        render("article.html", a["path"], article=a, byline=byline, ld_article=article_ld(a, og), more=more,
                title=a["headline"], description=a["dek"], og_image=og, og_type="article",
                crumb=a["headline"], trail=[("Analysis", "/analysis/")], lastmod=a["modified"])
     articles.sort(key=lambda a: a["published"], reverse=True)

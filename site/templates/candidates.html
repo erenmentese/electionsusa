@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import explore %}
+{% from "_macros.html" import ad, explore %}
 {% block head %}{% if ld_faq %}<script type="application/ld+json">{{ ld_faq | tojson }}</script>{% endif %}{% endblock %}
 {% block content %}
 <article>
@@ -14,6 +14,7 @@
 </div>
 <p class="muted small">Averages of national {{ g.party }} primary polls ({{ g.n_polls }} weighted). <a href="{{ g.path }}">Every poll and the trend →</a></p>
 </section>
+{% if loop.first %}{{ ad("candidates-mid") }}{% endif %}
 {% endfor %}
 <section class="section prose">
 <p class="muted small">A candidate is listed as declared only after a formal announcement or a filed exploratory committee, with a link to it. Statements are quoted from published reporting. Checked {{ checked }}; this page is updated as candidates announce. Who appears here follows who pollsters include in national primary polls, not who we think will run.</p>
@@ -27,6 +28,7 @@
 </section>
 {% endif %}
 <section class="section prose"><p>See also the <a href="/2028/calendar/">2028 primary calendar</a>, the <a href="/2028/president/">general-election matchups</a> and <a href="/markets/">prediction-market odds</a>.</p></section>
+{{ ad("candidates-bottom") }}
 {{ explore(path) }}
 </article>
 {% endblock %}

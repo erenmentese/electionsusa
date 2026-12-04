@@ -1,6 +1,7 @@
-{# An ad slot only when the site runs AdSense and the placement has an ad unit; otherwise nothing at all (no empty box) #}
+{# An ad slot only when the site runs AdSense and the placement has an ad unit (its own, or the "default" unit);
+   otherwise nothing at all (no empty box) #}
 {% macro ad(slot, label="Advertisement") %}
-{% set unit = site.ad_slots.get(slot) if site.adsense_client else None %}
+{% set unit = (site.ad_slots.get(slot) or site.ad_slots.get("default")) if site.adsense_client else None %}
 {% if unit %}
 <aside class="ad" aria-label="{{ label }}">
   <ins class="adsbygoogle" style="display:block" data-ad-client="{{ site.adsense_client }}" data-ad-slot="{{ unit }}" data-ad-format="auto" data-full-width-responsive="true"></ins>

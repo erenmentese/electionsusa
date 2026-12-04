@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import ad %}
 {% block head %}
 <script type="application/ld+json">{{ ld_dataset | tojson }}</script>
 {% endblock %}
@@ -36,6 +37,7 @@
   </div>
   <p class="muted small">Margin is Democrats minus Republicans. Error is the average distance between each poll's margin and the result's; bias is the average signed miss (D+ means the polls were more favourable to Democrats than the result). One population per poll, likely voters first; polls are credited to the firm that ran them. Window: polls ending {{ window_start.strftime("%B %-d") }} to November 3, 2026.</p>
 </section>
+{{ ad("accuracy-mid") }}
 
 {% if result and result.history %}
 <section class="section" id="count">
