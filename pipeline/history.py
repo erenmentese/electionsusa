@@ -191,6 +191,17 @@ class NationYear:
         return self.rep if self.winner == "R" else self.dem
 
 
+# Last statewide win before 1976, for the states where a party has won none since. Checked against the
+# "United States presidential elections in <State>" results tables (Dave Leip, FEC, state election offices).
+# DC first voted in 1964 and has never voted Republican.
+EARLIER_WINS = {
+    **{(po, "D"): (1964, "Lyndon B. Johnson") for po in ("AK", "ID", "KS", "NE", "ND", "OK", "SD", "UT", "WY")},
+    ("MN", "R"): (1972, "Richard Nixon"),
+}
+PARTY_ADJ = {"D": "Democratic", "R": "Republican"}
+PARTY_PLURAL = {"D": "Democrats", "R": "Republicans"}
+
+
 @dataclass
 class StateHistory:
     po: str
@@ -223,6 +234,15 @@ class StateHistory:
 
     def last_win(self, party: str) -> int | None:
         return next((y.year for y in reversed(self.years) if y.winner == party), None)
+
+    def last_vote(self, party: str) -> tuple[int, str] | None:
+        """(year, nominee) of the party's last statewide win, reaching back before 1976 where our data stops."""
+        y = next((y for y in reversed(self.years) if y.winner == party), None)
+        return (y.year, y.winner_name) if y else EARLIER_WINS.get((self.po, party))
+
+    def district_votes(self, party: str) -> list[int]:
+        """Years the party took electoral votes here without carrying the state (Maine and Nebraska districts)."""
+        return [y.year for y in self.years if y.winner != party and (y.ev_dem if party == "D" else y.ev_rep)]
 
     def streak(self) -> int:
         """Consecutive elections, up to the latest, won by the latest winner's party."""
@@ -309,3 +329,47 @@ def answer_sentence(st: StateHistory, nation: dict[int, NationYear]) -> str:
     who = "The District of Columbia" if st.po == "DC" else st.name
     return (f"{who} voted for {y.winner_name} in {y.year}, {hi:.1f}% to {lo:.1f}% ({y.margin_label}); {evs}. "
             f"It has backed the winning candidate in {picked} of the last {len(st.years)} presidential elections.")
+
+
+def last_vote_sentence(st: StateHistory) -> str:
+    """'Alaska last voted Democratic in 1964 (Lyndon B. Johnson) and Republican in 2024 (Donald Trump).'"""
+    who = "The District of Columbia" if st.po == "DC" else st.name
+    parts = []
+    for party in ("D", "R"):
+        lv = st.last_vote(party)
+        parts.append(f"{PARTY_ADJ[party]} in {lv[0]} ({lv[1]})" if lv else None)
+    if None in parts:  # DC: never Republican
+        won = next(p for p in parts if p)
+        return f"{who} last voted {won} and has never voted Republican since it first voted for president in 1964."
+    return f"{who} last voted {parts[0]} and {parts[1]}."
+
+
+def _years(ys: list[int]) -> str:
+    return ys[0] if len(ys) == 1 else ", ".join(map(str, ys[:-1])) + f" and {ys[-1]}"
+
+
+def state_questions(st: StateHistory) -> list[tuple[str, str]]:
+    """The questions people search about a state's voting record, answered from the results."""
+    name = "the District of Columbia" if st.po == "DC" else st.name
+    out = []
+    for party, other in (("D", "R"), ("R", "D")):
+        q = f"When did {name} last vote {PARTY_ADJ[party]}?"
+        lv = st.last_vote(party)
+        if not lv:
+            out.append((q, f"Never. The District has voted {PARTY_ADJ[other]} in every presidential election "
+                           f"since it first took part in 1964."))
+            continue
+        year, nominee = lv
+        a = f"In {year}, for {nominee}."
+        later = [y for y in st.years if y.year > year]
+        if len(later) >= 2 and all(y.winner == other for y in later):
+            a += f" It has voted {PARTY_ADJ[other]} in every presidential election since."
+        dv = st.district_votes(party)
+        if dv:
+            a += (f" {PARTY_PLURAL[party]} did win one of its congressional-district electoral votes "
+                  f"in {_years(dv)}.")
+        out.append((q, a))
+    y = st.latest
+    out.append((f"How many electoral votes does {name} have?",
+                f"{y.ev}, for both the {y.year} and 2028 elections, under the House apportionment from the 2020 census."))
+    return out

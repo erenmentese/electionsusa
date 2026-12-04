@@ -540,8 +540,10 @@ def build_states(render, dist: Path, states: dict[str, history.StateHistory],
               "spatialCoverage": place_ld(st.name),
               "creator": creators, "distribution": [csv_ld]}
         (dist / "og" / "states" / f"{st.slug}.png").write_bytes(og_cards.state_image(st, nation, colors))
-        render("state.html", st.path, title=f"{st.name} Presidential Election Results, 1976–{year}", description=answer,
-               answer=answer, st=st, rows=rows, chart=chart, colors=colors, picked=st.picked_winner(nation),
+        last = history.last_vote_sentence(st)
+        render("state.html", st.path, title=f"{st.name} Presidential Voting History & Results by Year",
+               description=f"{last} Results since 1976, with margins and electoral votes.", answer=answer, last=last,
+               questions=history.state_questions(st), st=st, rows=rows, chart=chart, colors=colors, picked=st.picked_winner(nation),
                lean=history.fmt_lean(st.lean(nation)), nation_label=history.fmt_margin(nat.margin, nat.dem, nat.rep),
                prev=ordered[i - 1] if i else None, next=ordered[i + 1] if i + 1 < len(ordered) else None,
                crumb=st.name, trail=hub, og_image=f"/og/states/{st.slug}.png", ld_dataset=ld, lastmod=revised)

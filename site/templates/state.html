@@ -8,8 +8,8 @@
 <article>
 <header class="page-head">
   <p class="kicker"><a href="/states/">Results by state</a> · {{ y.ev }} electoral votes</p>
-  <h1>{{ st.name }} Presidential Election Results</h1>
-  <p class="sub">{{ answer }}</p>
+  <h1>{{ st.name }} Presidential Election Results by Year</h1>
+  <p class="sub">{{ answer }} {{ last }}</p>
 </header>
 
 <section class="avg-hero">
@@ -27,9 +27,18 @@
     <div><dt>Partisan lean, {{ y.year }}</dt><dd>{{ lean }}</dd><dd class="muted small">margin compared with the national result ({{ nation_label }})</dd></div>
     <div><dt>Picked the winner</dt><dd>{{ picked }} of {{ st.years | length }}</dd><dd class="muted small">elections since 1976</dd></div>
     {% set streak = st.streak() %}
-    <div><dt>Last Democratic win</dt><dd>{{ st.last_win("D") or "None since 1976" }}</dd><dd class="muted small">{% if st.latest.winner == "D" and streak > 1 %}{{ streak }} in a row{% endif %}</dd></div>
-    <div><dt>Last Republican win</dt><dd>{{ st.last_win("R") or "None since 1976" }}</dd><dd class="muted small">{% if st.latest.winner == "R" and streak > 1 %}{{ streak }} in a row{% endif %}</dd></div>
+    {% set lv_d, lv_r = st.last_vote("D"), st.last_vote("R") %}
+    <div><dt>Last Democratic win</dt><dd>{{ lv_d[0] if lv_d else "Never" }}</dd><dd class="muted small">{% if st.latest.winner == "D" and streak > 1 %}{{ streak }} in a row{% elif lv_d and lv_d[0] < 1976 %}{{ lv_d[1] }}{% endif %}</dd></div>
+    <div><dt>Last Republican win</dt><dd>{{ lv_r[0] if lv_r else "Never" }}</dd><dd class="muted small">{% if st.latest.winner == "R" and streak > 1 %}{{ streak }} in a row{% elif lv_r and lv_r[0] < 1976 %}{{ lv_r[1] }}{% endif %}</dd></div>
   </dl>
+</section>
+
+<section class="section prose qa">
+  <h2>Quick answers</h2>
+  {% for q, a in questions %}
+  <h3>{{ q }}</h3>
+  <p>{{ a }}</p>
+  {% endfor %}
 </section>
 
 <section class="section">
