@@ -43,6 +43,9 @@ def test_adsense_script_alone_until_ad_units_exist():
     assert slot(adsense_client="", ad_slots={"home-top": "123"}).strip() == ""  # no AdSense, no ad
     html = slot(adsense_client="ca-pub-1", ad_slots={"home-top": "123"})
     assert 'data-ad-client="ca-pub-1" data-ad-slot="123"' in html and 'aria-label="Advertisement"' in html
+    # one "default" unit fills every placement that has no unit of its own
+    assert 'data-ad-slot="999"' in slot(adsense_client="ca-pub-1", ad_slots={"default": "999"})
+    assert 'data-ad-slot="123"' in slot(adsense_client="ca-pub-1", ad_slots={"default": "999", "home-top": "123"})
 
 
 def test_no_ga4_tag_when_unset():

@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from pipeline import articles, weekly
+from pipeline import articles, build, config, weekly
 from pipeline.build import load_data
 
 
@@ -46,3 +46,14 @@ def test_weekly_numbers_cover_every_tracked_race():
     assert [r["race"].id for r in rows] == list(weekly.RACES)
     md = weekly.markdown(polls, ratings, date(2026, 11, 8))
     assert "| Average | Now | A week earlier | Change |" in md and "| Poll | Ended | Race | Result |" in md
+
+
+def test_articles_link_more_analysis_and_carry_ad_positions(tmp_path, monkeypatch):
+    monkeypatch.setitem(config.SITE, "ad_slots", {"default": "1234567890"})
+    monkeypatch.setattr(config, "DIST_DIR", tmp_path / "dist")
+    dist = build.build(date(2026, 11, 9))
+    page = (dist / "analysis" / "how-the-2028-primary-calendar-works" / "index.html").read_text()
+    assert 'id="more-h"' in page and "/analysis/when-will-2028-presidential-candidates-announce/" in page
+    assert page.count('data-ad-slot="1234567890"') == 2 and 'id="explore-h"' in page
+    for path, n in [("2028/candidates", 2), ("2028", 1), ("2028/calendar", 1), ("2026/pollster-accuracy", 1)]:
+        assert (dist / path / "index.html").read_text().count('data-ad-slot="1234567890"') >= n, path
