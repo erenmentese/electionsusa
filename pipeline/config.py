@@ -50,7 +50,7 @@ SITE = {
     "adsense_client": "ca-pub-2827580140139884",  # empty = no AdSense script, no ads.txt
     # AdSense ad-unit IDs (numeric, from AdSense > Ads > By ad unit) by placement, e.g. {"home-top": "1234567890"}.
     # A placement without an ID renders nothing, so the site can go through AdSense review with only the script.
-    "ad_slots": {},
+    "ad_slots": {"default": "5731455665"},  # display unit "electionsusa-in-content" (responsive)
     "analytics_snippet": "",  # paste a privacy-friendly analytics tag (Plausible, GoatCounter...)
     "ga4_id": "G-MN0XEQY44B",  # Google Analytics 4 measurement ID; empty = no GA4 tag
     # Google Consent Mode: analytics/ad cookies start "denied" here (EEA + UK + Switzerland)

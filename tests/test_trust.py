@@ -16,6 +16,11 @@ def test_adsense_live_without_empty_ad_boxes(site):
     assert pages and all(f"adsbygoogle.js?client={pub}" in p.read_text() for p in pages)  # AdSense verifies any page
     if not config.SITE["ad_slots"]:  # no ad units yet: script only, no empty boxes
         assert not [p for p in pages if "ad-placeholder" in p.read_text() or 'class="ad"' in p.read_text()]
+    else:  # real unit IDs only, and the in-content unit reaches the pages
+        assert all(re.fullmatch(r"\d{10}", u) for u in config.SITE["ad_slots"].values())
+        unit = config.SITE["ad_slots"].get("default")
+        if unit:
+            assert f'data-ad-slot="{unit}"' in (site / "index.html").read_text()
     privacy = (site / "privacy" / "index.html").read_text()
     assert "We use Google AdSense" in privacy and "shows no advertising" not in privacy
     assert "funded by display advertising" in (site / "about" / "index.html").read_text()

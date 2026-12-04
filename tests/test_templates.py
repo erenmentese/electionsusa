@@ -39,7 +39,7 @@ def test_adsense_script_alone_until_ad_units_exist():
         env.filters.update(signed=str, short=str, ordinal=str)  # used by other macros in _macros.html
         env.globals["site"] = {**config.SITE, **site}  # imported macros see globals, as in the build
         return env.from_string('{% from "_macros.html" import ad %}{{ ad("home-top") }}').render()
-    assert slot(adsense_client="ca-pub-1").strip() == ""  # no unit yet, no empty box
+    assert slot(adsense_client="ca-pub-1", ad_slots={}).strip() == ""  # no unit yet, no empty box
     assert slot(adsense_client="", ad_slots={"home-top": "123"}).strip() == ""  # no AdSense, no ad
     html = slot(adsense_client="ca-pub-1", ad_slots={"home-top": "123"})
     assert 'data-ad-client="ca-pub-1" data-ad-slot="123"' in html and 'aria-label="Advertisement"' in html
