@@ -114,6 +114,7 @@ def test_map_builder(results, site):
     data = json.loads(re.search(r'<script type="application/json" id="map-data">(.*?)</script>', page, re.S).group(1))
     assert len(data["units"]) == 53 and len(set(re.findall(r'data-po="(\w+)"', page))) == 53  # small states also get a box
     assert "more than 1.7 points toward Democrats would flip Pennsylvania" in page
+    assert "<title>2028 Electoral College Map: Interactive Race to 270" in page and "Path to 270</h1>" in page
     assert '"@type": "WebApplication"' in page and "/static/js/map-builder.js" in page
     assert 'href="/2028/map/"' in (site / "index.html").read_text()
 

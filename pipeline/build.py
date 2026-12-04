@@ -612,7 +612,7 @@ def build_map_builder(render, dist: Path, states: dict[str, history.StateHistory
           "url": f"{base}/2028/map/", "description": answer, "applicationCategory": "ReferenceApplication",
           "operatingSystem": "Any", "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
           "creator": {"@type": "Organization", "@id": f"{base}/#org", "name": config.SITE["name"], "url": base}}
-    render("map_builder.html", "/2028/map/", title="2028 Electoral Map: Make Your Own Forecast", description=answer,
+    render("map_builder.html", "/2028/map/", title="2028 Electoral College Map: Interactive Race to 270", description=answer,
            answer=answer, year=year, nation=n, usmap=ctx, closest=closest, tipping=tp,
            evbar=dict(ev_dem=n.ev_dem, ev_rep=n.ev_rep, dem_w=round(100 * n.ev_dem / 538, 2), rep_w=round(100 * n.ev_rep / 538, 2)),
            builder=dict(year=year, units=ctx["units"]), crumb="2028 electoral map", og_image="/og/map.png", ld_app=ld,
