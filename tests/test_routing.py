@@ -177,3 +177,13 @@ def test_footer_links_the_x_account_on_every_page(site):
         foot = (site / page).read_text().split('<footer class="site-footer">')[1]
         assert f'<a href="https://x.com/{handle}" rel="me noopener">' in foot
         assert 'href="/analysis/"' in foot and 'href="/2028/candidates/"' in foot
+
+
+def test_candidate_pages_carry_dated_sourced_statements(site):
+    jr = (site / "2028" / "candidates" / "donald-trump-jr" / "index.html").read_text()
+    assert "As of December 4, 2026, Donald Trump Jr. has not formally declared" in jr and "ZERO interest" in jr
+    haley = (site / "2028" / "candidates" / "nikki-haley" / "index.html").read_text()
+    assert "Nikki Haley has ruled out a 2028 presidential run." in haley
+    assert "Ruled out" in (site / "2028" / "candidates" / "index.html").read_text()
+    # every statement says when it was made, so an old one reads as old
+    assert all(re.search(r"20\d\d", note) for _, note, _ in config.CANDIDATE_STATUS_2028.values() if note.startswith(("Said", "Posted")))

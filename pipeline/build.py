@@ -843,6 +843,8 @@ def build_candidate_profile(render, row: dict, group: dict, primary: dict, summa
                 f"at {row['avg']:.1f}% in the ElectionsUSA average") if row["avg"] is not None else f"{name} has no {party} primary polling average yet"
     if row["declared"]:
         status_line = f"{name} has formally declared a 2028 presidential campaign."
+    elif row["status"] == STATUS_LABELS["ruled out"]:
+        status_line = f"As of {config.CANDIDATES_CHECKED}, {name} has ruled out a 2028 presidential run."
     else:
         status_line = f"As of {config.CANDIDATES_CHECKED}, {name} has not formally declared a 2028 presidential campaign."
     answer = f"{status_line} {standing}."
