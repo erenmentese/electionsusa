@@ -540,8 +540,10 @@ def build_states(render, dist: Path, states: dict[str, history.StateHistory],
               "spatialCoverage": place_ld(st.name),
               "creator": creators, "distribution": [csv_ld]}
         (dist / "og" / "states" / f"{st.slug}.png").write_bytes(og_cards.state_image(st, nation, colors))
-        render("state.html", st.path, title=f"{st.name} Presidential Election Results, 1976–{year}", description=answer,
-               answer=answer, st=st, rows=rows, chart=chart, colors=colors, picked=st.picked_winner(nation),
+        last = history.last_vote_sentence(st)
+        render("state.html", st.path, title=f"{st.name} Presidential Voting History & Results by Year",
+               description=f"{last} Results since 1976, with margins and electoral votes.", answer=answer, last=last,
+               questions=history.state_questions(st), st=st, rows=rows, chart=chart, colors=colors, picked=st.picked_winner(nation),
                lean=history.fmt_lean(st.lean(nation)), nation_label=history.fmt_margin(nat.margin, nat.dem, nat.rep),
                prev=ordered[i - 1] if i else None, next=ordered[i + 1] if i + 1 < len(ordered) else None,
                crumb=st.name, trail=hub, og_image=f"/og/states/{st.slug}.png", ld_dataset=ld, lastmod=revised)
@@ -610,7 +612,7 @@ def build_map_builder(render, dist: Path, states: dict[str, history.StateHistory
           "url": f"{base}/2028/map/", "description": answer, "applicationCategory": "ReferenceApplication",
           "operatingSystem": "Any", "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
           "creator": {"@type": "Organization", "@id": f"{base}/#org", "name": config.SITE["name"], "url": base}}
-    render("map_builder.html", "/2028/map/", title="2028 Electoral Map: Make Your Own Forecast", description=answer,
+    render("map_builder.html", "/2028/map/", title="2028 Electoral College Map: Interactive Race to 270", description=answer,
            answer=answer, year=year, nation=n, usmap=ctx, closest=closest, tipping=tp,
            evbar=dict(ev_dem=n.ev_dem, ev_rep=n.ev_rep, dem_w=round(100 * n.ev_dem / 538, 2), rep_w=round(100 * n.ev_rep / 538, 2)),
            builder=dict(year=year, units=ctx["units"]), crumb="2028 electoral map", og_image="/og/map.png", ld_app=ld,
@@ -841,6 +843,8 @@ def build_candidate_profile(render, row: dict, group: dict, primary: dict, summa
                 f"at {row['avg']:.1f}% in the ElectionsUSA average") if row["avg"] is not None else f"{name} has no {party} primary polling average yet"
     if row["declared"]:
         status_line = f"{name} has formally declared a 2028 presidential campaign."
+    elif row["status"] == STATUS_LABELS["ruled out"]:
+        status_line = f"As of {config.CANDIDATES_CHECKED}, {name} has ruled out a 2028 presidential run."
     else:
         status_line = f"As of {config.CANDIDATES_CHECKED}, {name} has not formally declared a 2028 presidential campaign."
     answer = f"{status_line} {standing}."

@@ -114,5 +114,41 @@ def test_map_builder(results, site):
     data = json.loads(re.search(r'<script type="application/json" id="map-data">(.*?)</script>', page, re.S).group(1))
     assert len(data["units"]) == 53 and len(set(re.findall(r'data-po="(\w+)"', page))) == 53  # small states also get a box
     assert "more than 1.7 points toward Democrats would flip Pennsylvania" in page
+    assert "<title>2028 Electoral College Map: Interactive Race to 270" in page and "Path to 270</h1>" in page
     assert '"@type": "WebApplication"' in page and "/static/js/map-builder.js" in page
     assert 'href="/2028/map/"' in (site / "index.html").read_text()
+
+
+def test_last_vote_reaches_before_1976(results):
+    states, _ = results
+    assert states["AK"].last_vote("D") == (1964, "Lyndon B. Johnson") and states["AK"].last_vote("R") == (2024, "Donald Trump")
+    assert states["MN"].last_vote("R") == (1972, "Richard Nixon") and states["DC"].last_vote("R") is None
+    # every state where a party has won nothing since 1976 has a checked earlier year (DC Republicans excepted)
+    for st in states.values():
+        for party in ("D", "R"):
+            assert st.last_vote(party) or (st.po, party) == ("DC", "R"), (st.po, party)
+    assert states["NE"].district_votes("D") == [2008, 2020, 2024] and states["ME"].district_votes("R") == [2016, 2020, 2024]
+    assert history.last_vote_sentence(states["AK"]) == (
+        "Alaska last voted Democratic in 1964 (Lyndon B. Johnson) and Republican in 2024 (Donald Trump).")
+    assert history.last_vote_sentence(states["DC"]).endswith("has never voted Republican since it first voted for president in 1964.")
+    qa = dict(history.state_questions(states["NE"]))
+    assert qa["When did Nebraska last vote Democratic?"] == (
+        "In 1964, for Lyndon B. Johnson. It has voted Republican in every presidential election since. "
+        "Democrats did win one of its congressional-district electoral votes in 2008, 2020 and 2024.")
+    pa = dict(history.state_questions(states["PA"]))
+    assert pa["When did Pennsylvania last vote Democratic?"] == "In 2020, for Joe Biden."  # no "every election since"
+    assert pa["How many electoral votes does Pennsylvania have?"].startswith("19, for both the 2024 and 2028 elections")
+
+
+def test_state_page_answers_the_last_time_question(site):
+    page = (site / "states" / "alaska" / "index.html").read_text()
+    assert "<title>Alaska Presidential Voting History &amp; Results by Year" in page
+    assert '<meta name="description" content="Alaska last voted Democratic in 1964 (Lyndon B. Johnson)' in page
+    assert "<h3>When did Alaska last vote Democratic?</h3>" in page and "<dd>1964</dd>" in page
+    assert "None since 1976" not in page
+    for p in (site / "states").glob("*/index.html"):  # the whole lead fits every state's description
+        s = p.read_text()
+        if "Quick answers" in s:
+            assert "with margins and electoral votes.\"" in s or p.parent.name == "district-of-columbia", p
+    dc = (site / "states" / "district-of-columbia" / "index.html").read_text()
+    assert "<dt>Last Republican win</dt><dd>Never</dd>" in dc

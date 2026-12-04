@@ -115,13 +115,36 @@ CALENDAR_CHECKED = "November 3, 2026"
 
 # 2028 candidate status. Everyone in the primary averages is "not declared" unless listed here with a source.
 # Statuses: "declared" (formal launch), "exploratory" (exploratory committee), "ruled out" (said they will not run).
-CANDIDATES_CHECKED = "November 6, 2026"
+CANDIDATES_CHECKED = "December 4, 2026"
 REUTERS_2028_FIELD = "https://www.yahoo.com/news/politics/articles/midterms-over-democrats-plunge-wide-111023616.html"
 CANDIDATE_STATUS_2028 = {
-    # name: (status, public statement, source url)
-    "JD Vance": ("not declared", 'Has said there is "a chance" he will not run, citing family considerations.', REUTERS_2028_FIELD),
-    "Marco Rubio": ("not declared", 'Has said he has "no plans at this time" to run for president.', REUTERS_2028_FIELD),
+    # name: (status, public statement, source url). Statements are dated so a stale one reads as stale.
+    "Gavin Newsom": ("not declared", 'Said on November 13, 2026 that the decision will come "early January."',
+                     "https://www.foxnews.com/politics/newsom-reveals-when-decide-2028-white-house-bid-growing-speculation"),
+    "Kamala Harris": ("not declared", 'Said in October 2026: "I haven\'t decided yet. I will, I promise."',
+                      "https://www.aol.com/articles/harris-tells-keke-palmer-she-215438000.html"),
+    "Pete Buttigieg": ("not declared", 'Said on November 18, 2026 that nothing is coming "in the next few weeks."',
+                       "https://www.ms.now/news/pac-launches-effort-recruit-pete-buttigieg-for-president-in-2028"),
+    "Alexandria Ocasio-Cortez": ("not declared", "Said on August 9, 2026 that a 2028 run for president or the Senate is not ruled out.",
+                                 "https://www.cnbc.com/2026/08/09/ocasio-cortez-hasnt-ruled-out-running-for-president-or-senate-in-2028.html"),
+    "Josh Shapiro": ("not declared", 'Said on November 13, 2026 that it is a family decision: "when we\'re ready to say something, we\'ll let you know."',
+                     "https://www.inquirer.com/politics/pennsylvania/josh-shapiro-democrats-conference-presidential-candidates-20261113.html"),
+    "Andy Beshear": ("not declared", "Said in November 2026 that the decision will come after the term as Democratic Governors Association chair ends.",
+                     "https://www.aol.com/articles/kentucky-governor-says-democratic-gains-004202000.html"),
+    "Cory Booker": ("not declared", 'Said on November 29, 2026 that a second run will get "a lot of hard thought."',
+                    "https://foxnews.com/politics/exhaustion-lingers-after-2026-midterms-2028-white-house-race-already-underway"),
+    "JD Vance": ("not declared", 'Said on November 16, 2026: "We\'ll figure it out sometime next year… I haven\'t made a decision."',
+                 "https://www.cnbc.com/2026/11/17/jd-vance-2028-presidential-run-decision.html"),
+    "Marco Rubio": ("not declared", 'Said in November 2026: "just not going to talk about 2028 anymore."',
+                    "https://www.yahoo.com/news/politics/articles/more-more-hill-republicans-looking-173513091.html"),
     "Ron DeSantis": ("not declared", "Has declined to rule out another run.", REUTERS_2028_FIELD),
+    "Donald Trump Jr.": ("not declared", 'Posted in May 2025: "ZERO interest in running for office in 28 or anytime soon," '
+                         'though "maybe one day." We found no newer statement.',
+                         "https://www.cbsnews.com/news/trump-jr-maybe-one-day-run-for-president/"),
+    "Nikki Haley": ("ruled out", 'Said on November 29, 2026: "Well, I\'m not running."',
+                    "https://www.yahoo.com/news/politics/articles/m-not-running-nikki-haley-181008831.html"),
+    "Robert F. Kennedy Jr.": ("ruled out", 'Said in May 2026: "No, I\'m not going to run." We found no newer statement.',
+                              "https://www.yahoo.com/news/articles/kennedy-balancing-maha-white-house-113051592.html"),
 }
 
 # Analysis pieces and the day each was first published (datePublished never moves)
