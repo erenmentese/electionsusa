@@ -32,6 +32,7 @@ NAV = [
     ("Pollsters", "/pollsters/"),
 ]
 NAV_MORE = [
+    ("Election Updates", "/updates/"),
     ("2028 Candidates", "/2028/candidates/"),
     ("Analysis", "/analysis/"),
     ("Dem Primary", "/2028/democratic-primary/"),
@@ -896,6 +897,7 @@ def build_machine_files(dist: Path, summaries: list[dict], race_lastmod: dict[st
               f"- [Prediction markets vs. the polls]({base}/markets/)",
               f"- [Presidential results by state since 1976]({base}/states/)",
               f"- [Analysis]({base}/analysis/)",
+              f"- [Election updates: dated news tied to the data]({base}/updates/)",
               f"- [Methodology]({base}/methodology/)",
               f"- [About: who runs the site, named editor, funding]({base}/about/)",
               f"- [Corrections log]({base}/corrections/)",
@@ -928,11 +930,49 @@ def build_machine_files(dist: Path, summaries: list[dict], race_lastmod: dict[st
     (dist / "feed.xml").write_text("\n".join(feed) + "\n", encoding="utf-8")
 
 
-def article_ld(a: dict, image: str) -> dict:
+def build_updates(render, as_of: date) -> tuple[list[dict], list[dict]]:
+    """Render /updates/: short, dated news items, each tied to the data pages it changes. Return (finder, feed)."""
+    updates = sorted(written.load(as_of, written.UPDATES_DIR, "updates"), key=lambda a: (a["published"], a["slug"]), reverse=True)
+    byline = config.SITE["editor"].get("name") or config.SITE["author"]
+    for a in updates:
+        og = f"/og/{a.get('og') or MIDTERM_RACE}.png"
+        more = [m for m in updates if m["path"] != a["path"]][:4]
+        render("article.html", a["path"], article=a, byline=byline, ld_article=article_ld(a, og, "NewsArticle"), more=more,
+               section=("Election updates", "/updates/"), title=a["headline"], description=a["dek"], og_image=og,
+               og_type="article", crumb=a["headline"], trail=[("Election updates", "/updates/")], lastmod=a["modified"])
+    render("analysis_index.html", "/updates/", articles=updates, title="Election Updates: Results, Polls and Candidates",
+           description="Short, dated U.S. election updates, each tied to the results, polls and candidate pages they change.",
+           crumb="Election updates", heading="Election updates", kicker="Updates",
+           intro="Short, dated news on certified results, new polls and candidate decisions, each linked to the data it changes.",
+           lastmod=max((a["modified"] for a in updates), default=as_of))
+    finder = [dict(t=a["headline"], u=a["path"], k="Update", s=a["dek"][:120], q=a.get("keywords") or "election update news")
+              for a in updates]
+    feed = [dict(title=a["headline"], path=a["path"], updated=a["modified"], published=a["published"], summary=a["dek"])
+            for a in updates]
+    return finder, feed
+
+
+def news_sitemap(dist: Path, entries: list[dict], as_of: date) -> None:
+    """Google News sitemap: news items from the last two days (Google ignores older ones)."""
+    from xml.sax.saxutils import escape
+    base, name = config.SITE["url"], config.SITE["name"]
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">']
+    for e in entries:
+        if (as_of - e["published"]).days <= 2:
+            out += ["  <url>", f"    <loc>{base}{e['path']}</loc>", "    <news:news>",
+                    f"      <news:publication><news:name>{escape(name)}</news:name><news:language>en</news:language></news:publication>",
+                    f"      <news:publication_date>{e['published'].isoformat()}</news:publication_date>",
+                    f"      <news:title>{escape(e['title'])}</news:title>", "    </news:news>", "  </url>"]
+    out.append("</urlset>")
+    (dist / "news-sitemap.xml").write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
+def article_ld(a: dict, image: str, kind: str = "Article") -> dict:
     base = config.SITE["url"]
     org = {"@type": "Organization", "@id": f"{base}/#org", "name": config.SITE["name"], "url": base,
            "logo": {"@type": "ImageObject", "url": f"{base}/static/img/logo.png"}}
-    return {"@context": "https://schema.org", "@type": "Article", "headline": a["headline"], "description": a["dek"],
+    return {"@context": "https://schema.org", "@type": kind, "headline": a["headline"], "description": a["dek"],
             "datePublished": a["published"].isoformat(), "dateModified": a["modified"].isoformat(),
             "author": editor_ld() or org, "publisher": org, "mainEntityOfPage": f"{base}{a['path']}",
             "image": {"@type": "ImageObject", "url": f"{base}{image}", "width": 1200, "height": 630}, "inLanguage": "en"}
@@ -1305,6 +1345,8 @@ def build(as_of: date | None = None) -> Path:
     index += build_candidates(render, summaries, race_lastmod, as_of, mk_ctx, portraits)
     acc_finder, analysis_feed = build_accuracy_and_analysis(render, dist, polls, averages, pollster_path, result, as_of)
     index += acc_finder
+    updates_finder, updates_feed = build_updates(render, as_of)
+    index += updates_finder
     (dist / "api" / "search-index.json").write_text(json.dumps(index, ensure_ascii=False))
 
     (dist / "og" / "site.png").write_bytes(og_cards.site_image(summaries, as_of))
@@ -1318,7 +1360,7 @@ def build(as_of: date | None = None) -> Path:
     head = home_head(as_of, result is not None, bool(result and not result.preliminary),
                      f"{signed(final.margin, 'Democrats', 'Republicans')} ({final.n_polls} polls)" if final.margin is not None and as_of >= config.MIDTERM_DAY_2026 else "")
     rated_paths = {p.rated.pollster: p.path for p in pollster_pages.values() if p.rated}
-    render("index.html", "/", summaries=summaries, latest=all_polls[:12], markets=mk_ctx[:1], analysis=analysis_feed[:3], past_midterm=as_of > config.MIDTERM_DAY_2026,
+    render("index.html", "/", summaries=summaries, latest=all_polls[:12], markets=mk_ctx[:1], analysis=sorted(analysis_feed + updates_feed, key=lambda a: a["published"], reverse=True)[:4], past_midterm=as_of > config.MIDTERM_DAY_2026,
            scorecard=sc_rows[:8], pollster_paths=rated_paths, head=head, title=head["title"], description=head["description"], lastmod=data_lastmod,
            usmap=usmap.map_context(states, map_year), evbar=usmap.ev_bar(nation[map_year]),
            states=[dict(name=st.name, path=st.path, cls=usmap.shade(st.latest.margin)) for st in states.values()])
@@ -1383,7 +1425,7 @@ def build(as_of: date | None = None) -> Path:
         sm.append(f"  <url><loc>{base}{p}</loc>{f'<lastmod>{mod.isoformat()}</lastmod>' if mod else ''}</url>")
     sm.append("</urlset>")
     (dist / "sitemap.xml").write_text("\n".join(sm))
-    (dist / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n")
+    (dist / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\nSitemap: {base}/news-sitemap.xml\n")
     # Cloudflare Pages reads headers and redirects from these two files (vercel.json does the same on Vercel).
     # Pages already adds trailing slashes; the project's own pages.dev address stays out of search results.
     (dist / "_headers").write_text("/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n"
@@ -1392,7 +1434,8 @@ def build(as_of: date | None = None) -> Path:
     (dist / "_redirects").write_text("/index.html / 301\n/approval/ /approval/trump/ 301\n/approval /approval/trump/ 301\n")
     feed_entries = [dict(title=s["race"].title, path=s["path"], updated=race_lastmod[s["race"].id], summary=answers[s["race"].id])
                     for s in summaries if race_lastmod.get(s["race"].id) and answers.get(s["race"].id)]
-    feed_entries += analysis_feed
+    feed_entries += analysis_feed + updates_feed
+    news_sitemap(dist, updates_feed, as_of)
     feed_entries.append(dict(title="Corrections log", path="/corrections/", updated=min(datetime.strptime(corrections["date"].max(), "%Y-%m-%d").date(), as_of),
                              summary="Every material correction to ElectionsUSA's numbers and claims."))
     build_machine_files(dist, summaries, race_lastmod, answers, feed_entries, as_of)
