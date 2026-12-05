@@ -1,4 +1,5 @@
-"""Written analysis pieces: one Markdown-like file per article in content/analysis/.
+"""Written pieces: one Markdown-like file per article in content/analysis/ (analysis) or content/updates/
+(short, dated election updates, each tied to the site's own data).
 
     ---
     headline: When will 2028 presidential candidates announce?
@@ -7,6 +8,8 @@
     updated: 2026-11-15        (optional; datePublished never moves)
     og: dem-primary-2028       (optional race id for the share image)
     keywords: words for the site search
+    related: [Maine results](/states/maine/), [2026 hub](/2026/)   (updates: the data pages it changes)
+    source: https://...                (updates only: the primary source for the news)
     ---
     A paragraph, with [a link](/2028/candidates/) and **bold**.
 
@@ -33,6 +36,7 @@ from markupsafe import Markup
 from . import config
 
 CONTENT_DIR = config.ROOT / "content" / "analysis"
+UPDATES_DIR = config.ROOT / "content" / "updates"
 LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 BOLD = re.compile(r"\*\*(.+?)\*\*")
 
@@ -48,7 +52,7 @@ def inline(text: str) -> Markup:
     return Markup(BOLD.sub(r"<b>\1</b>", LINK.sub(link, escape(text, quote=False))))
 
 
-def parse(path: Path) -> dict:
+def parse(path: Path, section: str = "analysis") -> dict:
     text = path.read_text()
     m = re.match(r"---\n(.*?)\n---\n(.*)", text, re.S)
     if not m:
@@ -75,18 +79,25 @@ def parse(path: Path) -> dict:
         else:
             body.append(dict(p=inline(" ".join(lines))))
     slug = path.stem
-    return dict(slug=slug, path=f"/analysis/{slug}/", headline=meta["headline"], dek=meta["dek"], published=published,
+    related = [dict(label=lab, path=url) for lab, url in LINK.findall(meta.get("related", ""))]
+    if any(not r["path"].startswith("/") for r in related):
+        raise ValueError(f"{path.name}: related links must be site paths")
+    source = meta.get("source", "")
+    if source and not source.startswith("https://"):
+        raise ValueError(f"{path.name}: source must be an https link")
+    return dict(slug=slug, path=f"/{section}/{slug}/", section=section, related=related, source=source, headline=meta["headline"], dek=meta["dek"], published=published,
                 modified=date.fromisoformat(meta["updated"]) if meta.get("updated") else published,
                 og=meta.get("og"), keywords=meta.get("keywords", ""), body=body)
 
 
-def load(as_of: date) -> list[dict]:
+def load(as_of: date, content_dir: Path | None = None, section: str = "analysis") -> list[dict]:
     """Every written article published on or before `as_of`."""
-    if not CONTENT_DIR.exists():
+    content_dir = content_dir or CONTENT_DIR
+    if not content_dir.exists():
         return []
     out = []
-    for path in sorted(CONTENT_DIR.glob("*.md")):
-        a = parse(path)
+    for path in sorted(content_dir.glob("*.md")):
+        a = parse(path, section)
         if a["published"] <= as_of:
             a["modified"] = min(max(a["modified"], a["published"]), as_of)
             out.append(a)

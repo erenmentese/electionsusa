@@ -5,10 +5,11 @@
 <script type="application/ld+json">{{ ld_article | tojson }}</script>
 {% endblock %}
 {% from "_macros.html" import ad, explore %}
+{% set sec_label, sec_path = section if section is defined else ("Analysis", "/analysis/") %}
 {% block content %}
 <article class="prose">
 <header class="page-head">
-  <p class="kicker"><a href="/analysis/">Analysis</a> · <time datetime="{{ article.published.isoformat() }}">{{ article.published.strftime("%B %-d, %Y") }}</time>{% if article.modified != article.published %} · updated <time datetime="{{ article.modified.isoformat() }}">{{ article.modified.strftime("%B %-d, %Y") }}</time>{% endif %} · by <a href="/about/#editor" rel="author">{{ byline }}</a></p>
+  <p class="kicker"><a href="{{ sec_path }}">{{ sec_label }}</a> · <time datetime="{{ article.published.isoformat() }}">{{ article.published.strftime("%B %-d, %Y") }}</time>{% if article.modified != article.published %} · updated <time datetime="{{ article.modified.isoformat() }}">{{ article.modified.strftime("%B %-d, %Y") }}</time>{% endif %} · by <a href="/about/#editor" rel="author">{{ byline }}</a></p>
   <h1>{{ article.headline }}</h1>
   <p class="sub">{{ article.dek }}</p>
 </header>
@@ -22,11 +23,16 @@
 <tbody>{% for row in block.table.rows %}<tr>{% for c in row %}<td{% if loop.index > 1 and not block.table.text %} class="num"{% endif %}>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
 {% endif %}
 {% endfor %}
-<p class="muted small">Numbers on this page are computed from the <a href="/data/">open dataset</a> each time the site is rebuilt. Method: <a href="/methodology/">methodology</a>. Corrections: <a href="/corrections/">corrections log</a>.</p>
+{% if article.related %}
+<h2>The data behind this update</h2>
+<ul>{% for r in article.related %}<li><a href="{{ r.path }}">{{ r.label }}</a></li>{% endfor %}</ul>
+{% endif %}
+{% if article.source %}<p class="muted small">Source: <a href="{{ article.source }}" rel="nofollow noopener">{{ article.source.split("/")[2] }}</a></p>{% endif %}
+{% if article.section == "updates" %}<p class="muted small">Each update is checked against its source and the site's data on the day it is published. Corrections: <a href="/corrections/">corrections log</a>.</p>{% else %}<p class="muted small">Numbers on this page are computed from the <a href="/data/">open dataset</a> each time the site is rebuilt. Method: <a href="/methodology/">methodology</a>. Corrections: <a href="/corrections/">corrections log</a>.</p>{% endif %}
 </article>
 {% if more %}
 <section class="section" aria-labelledby="more-h">
-  <div class="section-head"><h2 id="more-h">More analysis</h2><a href="/analysis/">All analysis</a></div>
+  <div class="section-head"><h2 id="more-h">More {{ sec_label | lower if sec_label != "Analysis" else "analysis" }}</h2><a href="{{ sec_path }}">All {{ sec_label | lower }}</a></div>
   <ul class="related">{% for m in more %}<li><a href="{{ m.path }}"><span class="t">{{ m.headline }}</span><span class="v">{{ m.published.strftime("%b %-d, %Y") }}</span></a></li>{% endfor %}</ul>
 </section>
 {% endif %}
