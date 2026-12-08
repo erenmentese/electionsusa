@@ -1,23 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import { fmtDay, fmtInt } from "@/lib/format";
+import { fmtDay, fmtInt, fmtMoney } from "@/lib/format";
 
 type Point = { date: string; value: number };
 
 const W = 640;
 const H = 220;
-const PAD = { top: 12, right: 12, bottom: 26, left: 40 };
+const PAD = { top: 12, right: 12, bottom: 26, left: 52 };
 
-function niceMax(v: number) {
-  if (v <= 4) return 4;
+// Counts start at a 0–4 axis; money can be fractions of a unit, so it scales down too.
+function niceMax(v: number, money: boolean) {
+  if (v <= 0) return money ? 1 : 4;
+  if (!money && v <= 4) return 4;
   const mag = 10 ** Math.floor(Math.log10(v));
   return [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((s) => s * mag).find((s) => s >= v)!;
 }
 
-export default function LineChart({ points, label }: { points: Point[]; label: string }) {
+// currency: plot money values (axis, tooltip and table formatted in that currency).
+export default function LineChart({ points, label, currency }: { points: Point[]; label: string; currency?: string }) {
   const [hover, setHover] = useState<number | null>(null);
-  const max = niceMax(Math.max(...points.map((p) => p.value), 0));
+  const fmt = currency ? (n: number) => fmtMoney(n, currency) : fmtInt;
+  const max = niceMax(Math.max(...points.map((p) => p.value), 0), !!currency);
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
   const x = (i: number) => PAD.left + (points.length < 2 ? innerW / 2 : (i / (points.length - 1)) * innerW);
@@ -42,7 +46,7 @@ export default function LineChart({ points, label }: { points: Point[]; label: s
           {ticks.map((t) => (
             <g key={t}>
               <line className="grid" x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} />
-              <text className="tick" x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end">{fmtInt(t)}</text>
+              <text className="tick" x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end">{fmt(t)}</text>
             </g>
           ))}
           {points.map((p, i) =>
@@ -65,7 +69,7 @@ export default function LineChart({ points, label }: { points: Point[]; label: s
         {h && hover !== null && (
           <div className="tooltip" style={{ left: `${(x(hover) / W) * 100}%`, top: `${(y(h.value) / H) * 100}%` }}>
             <span className="tooltip-date">{fmtDay(h.date)}</span>
-            <strong>{fmtInt(h.value)}</strong> {label.toLowerCase()}
+            <strong>{fmt(h.value)}</strong> {label.toLowerCase()}
           </div>
         )}
       </div>
@@ -73,7 +77,7 @@ export default function LineChart({ points, label }: { points: Point[]; label: s
         <summary>Tablo olarak göster</summary>
         <table>
           <thead><tr><th>Gün</th><th className="num">{label}</th></tr></thead>
-          <tbody>{points.map((p) => <tr key={p.date}><td>{fmtDay(p.date)}</td><td className="num">{fmtInt(p.value)}</td></tr>)}</tbody>
+          <tbody>{points.map((p) => <tr key={p.date}><td>{fmtDay(p.date)}</td><td className="num">{fmt(p.value)}</td></tr>)}</tbody>
         </table>
       </details>
     </figure>

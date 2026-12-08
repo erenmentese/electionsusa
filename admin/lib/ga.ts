@@ -65,17 +65,21 @@ async function fetchDashboard(range: Range): Promise<Dashboard> {
       limit,
     });
 
-  const [[totals], [daily], [pages], [channels], [sources], [countries], [devices], realtime] = await Promise.all([
+  // Ad revenue comes from the AdSense link in GA4 (Admin > Product links), about a day behind.
+  const [[totals], [daily], [pages], [earners], [channels], [sources], [countries], [devices], realtime] = await Promise.all([
     ga.runReport({
       property,
       dateRanges: [current, previous],
-      metrics: ["activeUsers", "newUsers", "sessions", "screenPageViews", "averageSessionDuration", "engagementRate"].map((name) => ({ name })),
+      metrics: [
+        "activeUsers", "newUsers", "sessions", "screenPageViews", "averageSessionDuration", "engagementRate",
+        "totalAdRevenue", "publisherAdImpressions", "publisherAdClicks",
+      ].map((name) => ({ name })),
     }),
     ga.runReport({
       property,
       dateRanges: [current],
       dimensions: [{ name: "date" }],
-      metrics: [{ name: "activeUsers" }, { name: "screenPageViews" }],
+      metrics: [{ name: "activeUsers" }, { name: "screenPageViews" }, { name: "totalAdRevenue" }],
       orderBys: [{ dimension: { dimensionName: "date" } }],
       limit: 400,
     }),
@@ -85,6 +89,15 @@ async function fetchDashboard(range: Range): Promise<Dashboard> {
       dimensions: [{ name: "pagePath" }],
       metrics: [{ name: "screenPageViews" }, { name: "activeUsers" }],
       orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }],
+      limit: 10,
+    }),
+    ga.runReport({
+      property,
+      dateRanges: [current],
+      dimensions: [{ name: "pagePath" }],
+      metrics: [{ name: "totalAdRevenue" }, { name: "screenPageViews" }],
+      orderBys: [{ metric: { metricName: "totalAdRevenue" }, desc: true }],
+      metricFilter: { filter: { fieldName: "totalAdRevenue", numericFilter: { operation: "GREATER_THAN", value: { doubleValue: 0 } } } },
       limit: 10,
     }),
     top("sessionDefaultChannelGroup", "sessions", 8),
@@ -104,6 +117,9 @@ async function fetchDashboard(range: Range): Promise<Dashboard> {
       views: num(m[3]?.value),
       avgSessionSec: num(m[4]?.value),
       engagementRate: num(m[5]?.value),
+      revenue: num(m[6]?.value),
+      adImpressions: num(m[7]?.value),
+      adClicks: num(m[8]?.value),
     };
   };
 
@@ -123,7 +139,7 @@ async function fetchDashboard(range: Range): Promise<Dashboard> {
   for (let i = range - 1; i >= 0; i--) {
     const date = new Date(end - i * 86400000).toISOString().slice(0, 10);
     const m = byDate.get(date);
-    days.push({ date, users: num(m?.[0]?.value), views: num(m?.[1]?.value) });
+    days.push({ date, users: num(m?.[0]?.value), views: num(m?.[1]?.value), revenue: num(m?.[2]?.value) });
   }
 
   const rows = (report: typeof channels): Row[] =>
@@ -136,11 +152,17 @@ async function fetchDashboard(range: Range): Promise<Dashboard> {
     realtimeUsers: realtimeReport ? num(realtimeReport.rows?.[0]?.metricValues?.[0]?.value) : null,
     current: totalsFor("current"),
     previous: totalsFor("previous"),
+    currency: totals.metadata?.currencyCode || "USD",
     daily: days,
     pages: (pages.rows ?? []).map((r) => ({
       path: r.dimensionValues![0].value!,
       views: num(r.metricValues![0].value),
       users: num(r.metricValues![1].value),
+    })),
+    earners: (earners.rows ?? []).map((r) => ({
+      path: r.dimensionValues![0].value!,
+      revenue: num(r.metricValues![0].value),
+      views: num(r.metricValues![1].value),
     })),
     channels: rows(channels),
     sources: rows(sources),

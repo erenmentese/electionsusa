@@ -2,7 +2,7 @@ import Link from "next/link";
 import Bars, { Split } from "@/components/Bars";
 import LineChart from "@/components/LineChart";
 import { authDisabled } from "@/lib/auth";
-import { change, fmtAgo, fmtDuration, fmtInt, fmtPct } from "@/lib/format";
+import { change, fmtAgo, fmtDuration, fmtInt, fmtMoney, fmtPct } from "@/lib/format";
 import { getDashboard } from "@/lib/ga";
 import { getHealth } from "@/lib/health";
 import { RANGES, type Range, type Totals } from "@/lib/types";
@@ -21,6 +21,7 @@ const KPIS: { key: keyof Totals; label: string; format: (n: number) => string }[
 function Delta({ cur, prev }: { cur: number; prev: number }) {
   const c = change(cur, prev);
   if (c === null) return <span className="delta muted">karşılaştırma yok</span>;
+  if (Math.abs(c) < 0.005) return <span className="delta muted">değişim yok</span>;
   const up = c >= 0;
   return (
     <span className={`delta ${up ? "up" : "down"}`}>
@@ -34,6 +35,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const { r } = await searchParams;
   const range = (RANGES.find((v) => String(v) === r) ?? 28) as Range;
   const [d, health] = await Promise.all([getDashboard(range), getHealth()]);
+
+  const money = (n: number) => fmtMoney(n, d.currency);
+  const rpm = (t: Totals) => (t.views ? (t.revenue / t.views) * 1000 : 0); // revenue per 1,000 page views
+  const noRevenueYet = d.source === "ga4" && !d.current.revenue && !d.previous.revenue;
+  const revenueTiles = [
+    { label: "Gelir", value: money(d.current.revenue), cur: d.current.revenue, prev: d.previous.revenue },
+    { label: "RPM (1.000 görüntüleme başına)", value: money(rpm(d.current)), cur: rpm(d.current), prev: rpm(d.previous) },
+    { label: "Reklam gösterimi", value: fmtInt(d.current.adImpressions), cur: d.current.adImpressions, prev: d.previous.adImpressions },
+    { label: "Reklam tıklaması", value: fmtInt(d.current.adClicks), cur: d.current.adClicks, prev: d.previous.adClicks },
+  ];
 
   const run = health.run;
   const ageH = run ? (Date.now() - new Date(run.at).getTime()) / 3600000 : null;
@@ -93,6 +104,50 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
           </div>
         </section>
 
+        <section className="revenue" aria-labelledby="revenue-title">
+          <div className="section-head">
+            <h2 id="revenue-title">Reklam geliri</h2>
+            <p className="muted small">AdSense, GA4 bağlantısı üzerinden · yaklaşık 1 gün gecikmeli · {d.currency}</p>
+          </div>
+          {noRevenueYet && (
+            <p className="notice" role="status">
+              Henüz gelir verisi yok. AdSense–GA4 bağlantısı 8 Aralık 2026'da kuruldu; ilk rakamların gelmesi 24 saati bulabilir ve bağlantıdan önceki gelir GA4'e aktarılmaz. O zamana kadar geçmiş kazancı AdSense panelinde görebilirsin.
+            </p>
+          )}
+          <div className="kpis four">
+            {revenueTiles.map((t) => (
+              <div className="kpi" key={t.label}>
+                <p className="kpi-label">{t.label}</p>
+                <p className="kpi-value">{t.value}</p>
+                <Delta cur={t.cur} prev={t.prev} />
+              </div>
+            ))}
+          </div>
+          <div className="grid2">
+            <div className="card">
+              <h2>Günlük gelir</h2>
+              <LineChart label="Gelir" currency={d.currency} points={d.daily.map((p) => ({ date: p.date, value: p.revenue }))} />
+            </div>
+            <div className="card">
+              <h2>En çok kazandıran sayfalar</h2>
+              {d.earners.length ? (
+                <table className="pages">
+                  <thead><tr><th>Sayfa</th><th className="num">Gelir</th><th className="num">RPM</th></tr></thead>
+                  <tbody>
+                    {d.earners.map((p) => (
+                      <tr key={p.path}>
+                        <td><a href={`https://electionsusa.org${p.path}`} target="_blank" rel="noopener">{p.path}</a></td>
+                        <td className="num">{money(p.revenue)}</td>
+                        <td className="num">{p.views ? money((p.revenue / p.views) * 1000) : "–"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : <p className="muted small">Henüz veri yok</p>}
+            </div>
+          </div>
+        </section>
+
         <section className="grid2">
           <div className="card">
             <h2>En çok okunan sayfalar</h2>
@@ -140,8 +195,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
                   </span></span>
               </p>
             ) : <p className="muted small">GitHub'dan güncelleme durumu alınamadı.</p>}
-            <h3>Reklam geliri</h3>
-            <p className="muted small">AdSense onaylanıp bağlandığında gelir ve sayfa başına kazanç burada görünecek.</p>
           </div>
         </section>
       </main>
