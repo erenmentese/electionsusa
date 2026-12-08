@@ -5,6 +5,8 @@ const dayFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short"
 export const fmtInt = (n: number) => intFmt.format(Math.round(n));
 export const fmtPct = (n: number) => pctFmt.format(n);
 export const fmtDay = (iso: string) => dayFmt.format(new Date(iso + "T00:00:00Z"));
+export const fmtMoney = (n: number, currency: string) =>
+  new Intl.NumberFormat("tr-TR", { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
 export function fmtDuration(sec: number) {
   const m = Math.floor(sec / 60);

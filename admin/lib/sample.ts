@@ -18,7 +18,8 @@ export function sampleDashboard(range: Range): Dashboard {
     const weekday = new Date(date).getUTCDay();
     const weekend = weekday === 0 || weekday === 6 ? 0.75 : 1;
     const users = Math.round((40 + rand() * 30) * growth * weekend);
-    daily.push({ date, users, views: Math.round(users * (1.8 + rand() * 0.6)) });
+    const views = Math.round(users * (1.8 + rand() * 0.6));
+    daily.push({ date, users, views, revenue: Math.round(views * (1.5 + rand()) * 10) / 10000 }); // ~$1.5–2.5 RPM
   }
   const prevDays = daily.slice(0, range);
   const curDays = daily.slice(range);
@@ -32,6 +33,9 @@ export function sampleDashboard(range: Range): Dashboard {
       views,
       avgSessionSec: 74 + rand() * 30,
       engagementRate: 0.48 + rand() * 0.1,
+      revenue: days.reduce((s, d) => s + d.revenue, 0),
+      adImpressions: Math.round(views * 1.6),
+      adClicks: Math.round(views * 0.004),
     };
   };
   const cur = totals(curDays);
@@ -42,7 +46,15 @@ export function sampleDashboard(range: Range): Dashboard {
     realtimeUsers: 3,
     current: cur,
     previous: totals(prevDays),
+    currency: "USD",
     daily: curDays,
+    earners: [
+      ["/", 0.29],
+      ["/pres-2028-vance-newsom/", 0.17],
+      ["/markets/", 0.12],
+      ["/approval-trump-2/", 0.1],
+      ["/dem-primary-2028/", 0.08],
+    ].map(([path, share]) => ({ path: path as string, revenue: cur.revenue * (share as number), views: scale((share as number) * 0.9) })),
     pages: [
       ["/", 0.31],
       ["/pres-2028-vance-newsom/", 0.14],

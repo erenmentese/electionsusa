@@ -133,3 +133,10 @@ td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--rule); }
 .login input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .login button { height: 44px; border: 0; border-radius: 10px; background: var(--ink); color: var(--paper); font: inherit; font-weight: 600; cursor: pointer; }
 .error { color: var(--down); font-size: .88rem; margin: 0; }
+
+/* revenue */
+.revenue { margin-bottom: 16px; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin: 8px 0 10px; }
+.section-head h2 { margin: 0; }
+.section-head p { margin: 0; }
+@media (min-width: 1000px) { .kpis.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
