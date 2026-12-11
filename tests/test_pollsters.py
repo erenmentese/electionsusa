@@ -30,6 +30,16 @@ def test_party_tags():
     assert pollsters.resolve("538 aggregate") is None
 
 
+def test_pollsters_without_a_page_are_listed_for_redirects():
+    polls = [dict(firm="Pew Research Center", tag="")] * (pollsters.MIN_POLLS - 1) + [dict(firm="YouGov", tag="")] * pollsters.MIN_POLLS
+    pages = pollsters.registry(polls, [])
+    assert "yougov" in pages and "pewresearchcenter" not in pages
+    assert pollsters.unlisted_slugs(polls, pages) == ["pew-research-center"]  # its old /pollsters/ address must not 404
+    assert pollsters.unlisted_slugs(polls + [dict(firm="Pew Research Center", tag="")], pages) == ["pew-research-center"]
+    more = polls + [dict(firm="Pew Research Center", tag="")]
+    assert pollsters.unlisted_slugs(more, pollsters.registry(more, [])) == []  # back above the threshold: a page again
+
+
 def test_rated_answer_sentence():
     rated = scorecard.historical_scorecard()
     nyt = pollsters.registry([], rated)[pollsters.key(pollsters.NYT_SIENA)]

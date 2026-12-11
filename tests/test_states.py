@@ -86,6 +86,8 @@ def test_year_pages(site, results):
     states, nation = results
     page = (site / "states" / "1992" / "index.html").read_text()
     assert "<h1>1992 Presidential Election Results by State</h1>" in page
+    assert "<title>1992 Electoral Map and Results by State: Clinton 370–168" in page  # the result, in the title
+    assert "<title>2000 Electoral Map and Results by State: Bush 271–267" in (site / "states" / "2000" / "index.html").read_text()
     assert "Other candidates won 19.6%, led by Ross Perot." in page and "Other %" in page
     blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
     crumbs = next(b for b in blocks if b.get("@type") == "BreadcrumbList")["itemListElement"]
@@ -131,6 +133,11 @@ def test_last_vote_reaches_before_1976(results):
     assert history.last_vote_sentence(states["AK"]) == (
         "Alaska last voted Democratic in 1964 (Lyndon B. Johnson) and Republican in 2024 (Donald Trump).")
     assert history.last_vote_sentence(states["DC"]).endswith("has never voted Republican since it first voted for president in 1964.")
+    # the page title carries the other party's last win, the fact people search for
+    assert history.last_flip_phrase(states["AK"]) == "Last Voted Democratic in 1964"
+    assert history.last_flip_phrase(states["MN"]) == "Last Voted Republican in 1972"
+    assert history.last_flip_phrase(states["PA"]) == "Last Voted Democratic in 2020"
+    assert history.last_flip_phrase(states["DC"]) == "Never Voted Republican"
     qa = dict(history.state_questions(states["NE"]))
     assert qa["When did Nebraska last vote Democratic?"] == (
         "In 1964, for Lyndon B. Johnson. It has voted Republican in every presidential election since. "
@@ -142,7 +149,7 @@ def test_last_vote_reaches_before_1976(results):
 
 def test_state_page_answers_the_last_time_question(site):
     page = (site / "states" / "alaska" / "index.html").read_text()
-    assert "<title>Alaska Presidential Voting History &amp; Results by Year" in page
+    assert "<title>Alaska Voting History: Last Voted Democratic in 1964" in page  # the answer, in the search result title
     assert '<meta name="description" content="Alaska last voted Democratic in 1964 (Lyndon B. Johnson)' in page
     assert "<h3>When did Alaska last vote Democratic?</h3>" in page and "<dd>1964</dd>" in page
     assert "None since 1976" not in page

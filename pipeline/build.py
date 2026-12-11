@@ -543,7 +543,7 @@ def build_states(render, dist: Path, states: dict[str, history.StateHistory],
               "creator": creators, "distribution": [csv_ld]}
         (dist / "og" / "states" / f"{st.slug}.png").write_bytes(og_cards.state_image(st, nation, colors))
         last = history.last_vote_sentence(st)
-        render("state.html", st.path, title=f"{st.name} Presidential Voting History & Results by Year",
+        render("state.html", st.path, title=f"{st.name} Voting History: {history.last_flip_phrase(st)}",
                description=f"{last} Results since 1976, with margins and electoral votes.", answer=answer, last=last,
                questions=history.state_questions(st) + (senate.questions(st.name, senate_races[st.po]) if st.po in senate_races else []),
                senate=list(reversed(senate_races.get(st.po, []))), senate_label=senate.label, describe=senate.describe, st=st, rows=rows, chart=chart, colors=colors, picked=st.picked_winner(nation),
@@ -579,8 +579,9 @@ def build_states(render, dist: Path, states: dict[str, history.StateHistory],
         latest = yr == year
         render("states.html", path, description=answer, answer=answer, year=yr, latest_year=year, years=years,
                prev_year=prev, nation=n, rows=rows, show_other=n.other_pct >= history.NOTABLE_OTHER,
-               title=f"{yr} Election Results by State: Map, Margins and Electoral Votes" if latest
-               else f"{yr} Election Results by State: Map and Electoral Votes",
+               # the result itself in the title: "1984 Electoral Map and Results by State: Reagan 525–13"
+               title=f"{yr} Electoral Map and Results by State: {history.short(n.winner_name)} "
+                     f"{max(n.ev_dem, n.ev_rep)}–{min(n.ev_dem, n.ev_rep)}",
                usmap=usmap.map_context(states, yr), evbar=usmap.ev_bar(n),
                crumb="Results by state" if latest else str(yr), trail=[] if latest else hub,
                split_notes=[st.by_year(yr).split_note for st in ordered if st.by_year(yr).split_note],
@@ -1381,8 +1382,10 @@ def build(as_of: date | None = None) -> Path:
     render("markets.html", "/markets/", markets=mk_ctx, stale_snapshots=check_data.STALE_PRICE_SNAPSHOTS, kalshi_url=config.KALSHI_URL, title="2028 Election Odds: Prediction Markets vs. Polls",
            description="Polymarket odds for the 2028 presidential election and party nominations, compared with the polling average.",
            lastmod=markets_lastmod)
-    render("countdown.html", "/countdown/", lastmod=as_of, title="How Many Days Until the 2028 Election?",
-           description=f"Live countdown to the November 7, 2028 U.S. presidential election, with the 2026 midterm date and the 2028 primary calendar.")
+    days_left = (config.ELECTION_DAY_2028 - as_of).days
+    render("countdown.html", "/countdown/", lastmod=as_of, title="How Many Days Until the Next Presidential Election?",
+           description=f"{days_left:,} days to go as of {as_of.strftime('%B %-d, %Y')}: the next U.S. presidential election is "
+                       f"Tuesday, November 7, 2028. Live countdown and the 2028 primary calendar.")
     cal_answer = ("South Carolina holds the first 2028 Democratic primary on January 22, 2028, followed by Nevada, New Hampshire, "
                   "New Mexico, Michigan and Virginia in February, under the calendar the DNC approved on August 15, 2026. "
                   "Republicans plan to start in Iowa, but no Republican dates are set. Super Tuesday is March 7, 2028.")
@@ -1431,7 +1434,10 @@ def build(as_of: date | None = None) -> Path:
     (dist / "_headers").write_text("/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n"
                                    "  Content-Security-Policy: frame-ancestors 'self'\n\n/404.html\n  X-Robots-Tag: noindex\n\n"
                                    "https://:project.pages.dev/*\n  X-Robots-Tag: noindex\n")
-    (dist / "_redirects").write_text("/index.html / 301\n/approval/ /approval/trump/ 301\n/approval /approval/trump/ 301\n")
+    redirects = ["/index.html / 301", "/approval/ /approval/trump/ 301", "/approval /approval/trump/ 301"]
+    # a pollster that drops below pollsters.MIN_POLLS loses its page; send its old address to the scorecard, not a 404
+    redirects += [f"/pollsters/{slug}/ /pollsters/ 301" for slug in pollsters.unlisted_slugs(all_polls, pollster_pages)]
+    (dist / "_redirects").write_text("\n".join(redirects) + "\n")
     feed_entries = [dict(title=s["race"].title, path=s["path"], updated=race_lastmod[s["race"].id], summary=answers[s["race"].id])
                     for s in summaries if race_lastmod.get(s["race"].id) and answers.get(s["race"].id)]
     feed_entries += analysis_feed + updates_feed

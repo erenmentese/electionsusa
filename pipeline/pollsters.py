@@ -169,6 +169,21 @@ def registry(polls: list[dict], rated: list[scorecard.PollsterRow]) -> dict[str,
     return out
 
 
+def unlisted_slugs(polls: list[dict], pages: dict[str, Pollster]) -> list[str]:
+    """Slugs of pollsters on record that get no page of their own (fewer than MIN_POLLS polls).
+
+    A pollster can fall below the threshold when the poll data is corrected, which used to turn
+    its page into a 404 that search engines kept reporting. The build redirects these addresses to
+    /pollsters/ instead; a pollster that later qualifies again gets its page back at the same slug.
+    """
+    spellings: dict[str, Counter] = {}
+    for p in polls:
+        if p["firm"] and key(p["firm"]) not in pages:
+            spellings.setdefault(key(p["firm"]), Counter())[p["firm"]] += 1
+    taken = {p.slug for p in pages.values()}
+    return sorted({slugify(c.most_common(1)[0][0]) for c in spellings.values()} - taken)
+
+
 def track_record(raw: pd.DataFrame, rating_id: int, min_year: int = 2016) -> dict[str, list[dict]]:
     """The rated polls behind a scorecard row, broken down by election year and by race type."""
     g = raw[(raw["pollster_rating_id"] == rating_id) & (raw["year"] >= min_year) & raw["error"].notna()]

@@ -40,7 +40,10 @@ def test_cloudflare_pages_headers_and_redirects_match_vercel(site):
     assert "/404.html\n  X-Robots-Tag: noindex" in headers
     assert "https://:project.pages.dev/*\n  X-Robots-Tag: noindex" in headers  # no duplicate of the site in search
     rules = {tuple(line.split()) for line in (site / "_redirects").read_text().splitlines()}
-    assert {(r["source"], r["destination"], str(r["statusCode"])) for r in v["redirects"] if "statusCode" in r} == rules
+    fixed = {(r["source"], r["destination"], str(r["statusCode"])) for r in v["redirects"] if "statusCode" in r}
+    assert fixed <= rules
+    # the only extra rules: pollsters that dropped below MIN_POLLS, sent to the scorecard instead of a 404
+    assert all(s.startswith("/pollsters/") and d == "/pollsters/" and c == "301" for s, d, c in rules - fixed), rules - fixed
     workflow = (config.ROOT / ".github" / "workflows" / "update-and-deploy.yml").read_text()
     assert "sh build.sh" in workflow and "pages deploy dist --project-name=electionsusa" in workflow
     assert workflow.index("Run tests") < workflow.index("Deploy to Cloudflare Pages")  # only tested builds go live
@@ -187,3 +190,13 @@ def test_candidate_pages_carry_dated_sourced_statements(site):
     assert "Ruled out" in (site / "2028" / "candidates" / "index.html").read_text()
     # every statement says when it was made, so an old one reads as old
     assert all(re.search(r"20\d\d", note) for _, note, _ in config.CANDIDATE_STATUS_2028.values() if note.startswith(("Said", "Posted")))
+
+
+def test_redirected_pollsters_have_no_page_and_countdown_answers_the_question(site):
+    for line in (site / "_redirects").read_text().splitlines():
+        src = line.split()[0]
+        if src.startswith("/pollsters/"):
+            assert not (site / src.strip("/") / "index.html").exists(), src  # never redirect away from a live page
+    page = (site / "countdown" / "index.html").read_text()
+    assert "<title>How Many Days Until the Next Presidential Election?" in page
+    assert '<meta name="description" content="738 days to go as of October 31, 2026: the next U.S. presidential election is Tuesday' in page

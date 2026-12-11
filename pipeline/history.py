@@ -344,6 +344,17 @@ def last_vote_sentence(st: StateHistory) -> str:
     return f"{who} last voted {parts[0]} and {parts[1]}."
 
 
+def last_flip_phrase(st: StateHistory) -> str:
+    """'Last Voted Democratic in 1964': when the party that lost the state's latest election last carried it.
+
+    That is the fact behind the searches these pages get ("when was the last time Alaska voted blue"),
+    so it goes in the page title.
+    """
+    loser = "D" if st.latest.winner == "R" else "R"
+    lv = st.last_vote(loser)
+    return f"Last Voted {PARTY_ADJ[loser]} in {lv[0]}" if lv else f"Never Voted {PARTY_ADJ[loser]}"
+
+
 def _years(ys: list[int]) -> str:
     return ys[0] if len(ys) == 1 else ", ".join(map(str, ys[:-1])) + f" and {ys[-1]}"
 
