@@ -1127,10 +1127,31 @@ def year_path(yr: int, latest: int) -> str:
 
 # --------------------------------------------------------------- pollsters
 def pollster_title(p: pollsters.Pollster) -> str:
-    """The longest of a few title shapes that fits TITLE_MAX (with the site suffix if possible)."""
-    shapes = ([f"Is {p.name} Accurate? Pollster Rating, Bias and Polls", f"Is {p.name} Accurate? Rating and Bias",
-               f"Is {p.name} Accurate?"] if p.rated else [f"{p.name} Polls: Every Recent Result", f"{p.name} Polls"])
+    """The longest of a few title shapes that fits TITLE_MAX (with the site suffix if possible).
+
+    Pollster pages are found mostly by the firm's own name ("rrh elections", "clarity elections"), so the title
+    opens with it, then says what the page adds: the accuracy rating, the bias and the polls themselves."""
+    shapes = ([f"{p.name} Polls: Accuracy Rating, Bias and Latest Results", f"{p.name} Polls: Accuracy, Bias and Latest Results",
+               f"{p.name} Polls: Accuracy and Bias", f"{p.name} Polls"] if p.rated else
+              [f"{p.name} Polls: Every Recent Result", f"{p.name} Polls"])
     return next((t for t in shapes if len(t) <= TITLE_MAX), shapes[-1])
+
+
+def pollster_description(p: pollsters.Pollster, n_rated: int) -> str:
+    """A meta description that ends inside DESCRIPTION_MAX instead of being cut mid-sentence."""
+    r = p.rated
+    if r:
+        lean = ("no consistent partisan lean" if abs(r.mean_bias) < 0.3 else
+                f"a {abs(r.mean_bias):.1f}-point lean toward {'Democrats' if r.mean_bias > 0 else 'Republicans'}")
+        lead = (f"{p.name} polls missed the final margin by {r.mean_abs_error:.1f} points on average, "
+                f"{pollsters.ordinal(p.rank)} of {n_rated} pollsters, with {lean}.")
+        shapes = [f"{lead} See the latest {p.name} polls and full record.", f"{lead} Latest polls and full record.", lead]
+    else:
+        first = min(q["end_date"] for q in p.polls)
+        lead = (f"Every {p.name} poll on record: {len(p.polls)} since {first.strftime('%B %Y')}, "
+                f"the latest ending {p.polls[0]['end_date'].strftime('%B %-d, %Y')}.")
+        shapes = [f"{lead} Not yet on the accuracy scorecard.", lead]
+    return next((d for d in shapes if len(d) <= DESCRIPTION_MAX), clip(shapes[-1]))
 
 
 def pollster_ld(p: pollsters.Pollster, answer: str, lastmod: date, faq: list[tuple[str, str]]) -> list[dict]:
@@ -1187,7 +1208,7 @@ def build_pollsters(render, dist: Path, pages: dict[str, pollsters.Pollster], ra
         faq = pollster_faq(p, len(rated), field)
         og = f"/og/pollsters/{p.slug}.png"
         (dist / og.lstrip("/")).write_bytes(og_cards.pollster_image(p))
-        render("pollster.html", p.path, p=p, answer=answer, description=answer, n_rated=len(rated), field_error=field,
+        render("pollster.html", p.path, p=p, answer=answer, description=pollster_description(p, len(rated)), n_rated=len(rated), field_error=field,
                faq=faq, ld_page=pollster_ld(p, answer, lastmod, faq), og_image=og,
                record=pollsters.track_record(raw, r.rating_id) if r else None,
                cycle=cycle,

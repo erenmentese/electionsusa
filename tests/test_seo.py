@@ -175,7 +175,7 @@ def test_title_and_description_lengths(site):
         if " | ElectionsUSA" in t:
             assert len(t) <= build.TITLE_MAX, t
     # only pages whose own subject name is long run past 60 characters
-    assert all(len(t) <= 70 or t.startswith("Is ") for t in long_titles), long_titles
+    assert all(len(t) <= 70 or t.startswith("Is ") or t.endswith(" Polls") for t in long_titles), long_titles
     assert build.clip("One. Two words here that run on " * 10).endswith((".", "…"))
 
 
