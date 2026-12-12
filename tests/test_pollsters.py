@@ -60,6 +60,12 @@ def test_pollster_pages(site):
     assert "The Economist" in yougov  # Economist/YouGov polls sit on YouGov's page
     assert '"name": "Pollster scorecard"' in yougov  # breadcrumb
 
+    # found mostly by the firm's own name, so the title opens with it; the description ends on a full stop
+    rrh = (site / "pollsters" / "rrh-elections" / "index.html").read_text()
+    assert "<title>RRH Elections Polls: Accuracy, Bias and Latest Results" in rrh
+    desc = re.search(r'<meta name="description" content="([^"]*)', rrh).group(1)
+    assert desc.startswith("RRH Elections polls missed the final margin by ") and desc.endswith(".") and "…" not in desc
+
     mcl = (site / "pollsters" / "mclaughlin-and-associates" / "index.html").read_text()
     assert "McLaughlin &amp; Associates polls" in mcl and "not on the accuracy scorecard yet" in mcl
     for slug in pages:
