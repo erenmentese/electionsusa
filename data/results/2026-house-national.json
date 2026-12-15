@@ -1,11 +1,11 @@
 {
-  "dem_pct": 56.2,
-  "rep_pct": 42.3,
+  "dem_pct": 56.3,
+  "rep_pct": 42.1,
   "status": "preliminary",
   "counted_pct": null,
-  "as_of": "2026-11-15T23:05Z",
-  "source": "Cook Political Report national House vote tracker, as quoted by The Conversation",
-  "source_url": "https://theconversation.com/us-democrats-win-final-two-senate-seats-coalition-likely-to-easily-win-victorian-election-296423",
+  "as_of": "2026-12-14T14:40Z",
+  "source": "Cook Political Report national House vote tracker, as quoted by MS NOW (Steve Benen)",
+  "source_url": "https://www.yahoo.com/news/politics/articles/dust-settles-midterm-elections-one-144007088.html",
   "history": [
     {
       "dem_pct": 55.3,
@@ -22,6 +22,14 @@
       "as_of": "2026-11-08T22:26Z",
       "source": "Cook Political Report national House vote tracker, as quoted by The Conversation",
       "source_url": "https://theconversation.com/poor-polls-continue-for-both-federal-and-victorian-labor-295756"
+    },
+    {
+      "dem_pct": 56.2,
+      "rep_pct": 42.3,
+      "counted_pct": null,
+      "as_of": "2026-11-15T23:05Z",
+      "source": "Cook Political Report national House vote tracker, as quoted by The Conversation",
+      "source_url": "https://theconversation.com/us-democrats-win-final-two-senate-seats-coalition-likely-to-easily-win-victorian-election-296423"
     }
   ]
 }
