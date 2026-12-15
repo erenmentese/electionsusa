@@ -118,6 +118,7 @@ def test_every_2026_page_shows_the_same_labelled_count(tmp_path, monkeypatch):
     assert "How the count moved" in acc and "Earlier count" in acc and "78%" in acc
     sc = (dist / "pollsters" / "index.html").read_text().split('id="2026"')[1].split("</section>")[0]
     assert "preliminary national House popular vote, with about 86% of the expected vote counted" in sc
+    assert "again once every state has certified" in sc and "again once every state has certified" in block
     assert sc.count("<tr>") > 5 and "+5.2" in sc
     # a preliminary count never shows up as a headline number or a "most accurate" claim in titles
     for page in dist.rglob("index.html"):
@@ -165,3 +166,34 @@ def test_pending_titles_claim_no_result(election_day_site):
 def test_election_day_race_page_says_pending(election_day_site):
     block = (election_day_site / "2026" / "generic-ballot" / "index.html").read_text().split('id="vs-result"')[1].split("</section>")[0]
     assert "(pending)" in block and "still being counted" in block
+
+
+def test_certified_result_reads_as_final(tmp_path, monkeypatch):
+    write_result(tmp_path, monkeypatch, **dict(COUNT, status="certified", counted_pct=None, as_of="2026-12-20"))
+    monkeypatch.setattr(config, "DIST_DIR", tmp_path / "dist")
+    dist = build.build(date(2026, 12, 20))
+    sc = (dist / "pollsters" / "index.html").read_text().split('id="2026"')[1].split("</section>")[0]
+    assert "compared with the certified national House popular vote (as of December 20, 2026)" in sc
+    assert "preliminary" not in sc.lower() and "updated" not in sc and "Count so far" not in sc
+    race = (dist / "2026" / "generic-ballot" / "index.html").read_text()
+    block = race.split('id="vs-result"')[1].split("</section>")[0]
+    assert re.search(r"Result: Democrats \+5\.2 \(certified\)\. Our final average: (Democrats|Republicans) \+\d+\.\d\.", block)
+    assert "preliminary" not in block and "Unofficial" not in block
+
+
+def test_published_result_file_matches_its_wording(tmp_path, monkeypatch):
+    """The real data/results file: valid, and the scorecard and race page say what its status says."""
+    result = accuracy.load_result()
+    if result is None:
+        pytest.skip("no 2026 result yet")
+    monkeypatch.setattr(config, "DIST_DIR", tmp_path / "dist")
+    dist = build.build(max(result.as_of, config.MIDTERM_DAY_2026))
+    sc = (dist / "pollsters" / "index.html").read_text().split('id="2026"')[1].split("</section>")[0]
+    block = (dist / "2026" / "generic-ballot" / "index.html").read_text().split('id="vs-result"')[1].split("</section>")[0]
+    assert f"{result.margin:+.1f}" in sc
+    if result.preliminary:
+        assert "preliminary national House popular vote" in sc and "once every state has certified" in sc
+        assert "(preliminary)" in block and "once every state has certified" in block
+    else:
+        assert f"certified national House popular vote (as of {result.stamp})" in sc and "preliminary" not in sc.lower()
+        assert f"+{abs(result.margin):.1f} (certified)" in block and "preliminary" not in block
