@@ -32,6 +32,11 @@ def test_source_errors_are_corrected(races):
     wy = race(races, "WY", 1978)                # the source attaches each candidate's votes to the other
     assert wy.winner.name == "Alan K. Simpson" and wy.winner.votes == 82908
     assert race(races, "OR", 2022).winner.name == "Ron Wyden"   # "WYDEN RON" in the source
+    for po, winner, share, margin in (("MO", "Eric Schmitt", 55.43, 13.26), ("IA", "Chuck Grassley", 56.01, 12.18),
+                                      ("CT", "Richard Blumenthal", 57.45, 14.92)):   # the FEC's 2022 figures
+        r = race(races, po, 2022)
+        assert r.winner.name == winner and round(r.pct(r.winner), 2) == share and round(r.margin, 2) == margin
+    assert race(races, "OH", 2022).winner.name == "JD Vance"
     ak = race(races, "AK", 2010)
     assert ak.winner.name == "Lisa Murkowski" and ak.winner.party == "R" and ak.note
 

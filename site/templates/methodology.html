@@ -6,6 +6,7 @@
 
 <h2>1. Which polls are included</h2>
 <p>Any publicly released poll of the relevant population (national adults, registered or likely voters, or a party's primary voters) with a stated pollster and fieldwork dates. We don't exclude partisan or internal polls, but they are rarely graded well and so carry low weight. Polls are collected from pollsters' releases and from community-maintained compilations that cite them; the row's link always points to the source we used.</p>
+<p id="hand-checked"><b>Polls we add by hand.</b> When Wikipedia's table falls behind, we add polls from the pollster's own release if the firm is already in that average, the release gives the fieldwork dates and overall figures, the question asks people directly whether they approve or disapprove, and its terms do not rule out reuse on a site like this one. The rule looks at the source, never at the result, but it can still tilt an average, because firms differ. On December 23, 2026, the approval average was 37.6% with the polls we could add. It would have been 37.2% with every recent poll we found, including some we could read only second-hand. A hand-added poll is marked <code>source_type = manual</code> in the open dataset.</p>
 <p><b>One entry per poll.</b> When a pollster releases one poll for several populations, only one enters the average, in this order: likely voters, then registered voters, then all adults. A poll is identified by its race, fieldwork dates, the firm that ran it and its media partners, so the same poll listed twice in a source table (sponsor and pollster swapped, or "Zogby" next to "Zogby Analytics") counts once, while two different polls by the same firm in the same days (for The Washington Post and for Reuters, say) both count. Every population stays in the <a href="/data/">open dataset</a>.</p>
 
 <h2>2. Weights</h2>
@@ -19,7 +20,7 @@
 <p>Polls weighing less than 1% of the heaviest poll are dropped. The average for each candidate is the weighted mean of the polls that asked about that candidate, and a candidate is shown only if at least one poll inside the active window (about 4.3 half-lives) included them, so a name that pollsters have stopped testing drops out rather than lingering on stale numbers.</p>
 
 <h2>3. The trend line</h2>
-<p>For each date on the chart we recompute the average using only polls whose fieldwork had ended by that date. The line therefore shows what the average <i>was</i>, not a smoothed hindsight curve, and it never changes retroactively when new polls arrive.</p>
+<p>For each date on the chart we recompute the average using only polls whose fieldwork had ended by that date. The line is not a smoothed hindsight curve: a poll never affects a date before its fieldwork ended. When a poll reaches us late, the points after its end date are recomputed, so past values can change slightly.</p>
 
 <h2>4. What we don't do</h2>
 <p>No house-effect adjustment, no likely-voter conversion, no trend-line extrapolation, no "fundamentals". These can improve accuracy but they also add judgement calls that are hard to audit. Our priority is that a reader can reproduce every number from the table beneath it.</p>

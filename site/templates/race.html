@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import ad, midterm_block %}
 {% block head %}
-{% if thin %}<meta name="robots" content="noindex, follow">{% endif %}
+{% if thin or not avg.values %}<meta name="robots" content="noindex, follow">{% endif %}
 <script type="application/ld+json">{{ ld_dataset | tojson }}</script>
 {% if ld_faq %}<script type="application/ld+json">{{ ld_faq | tojson }}</script>{% endif %}
 {% endblock %}
@@ -26,8 +26,9 @@
     {% if avg.margin is not none %}<div class="avg-big margin"><span class="who">{{ "Net" if race.kind == "approval" else "Margin" }}</span><span class="val">{{ avg.margin | signed(race.candidates[0] | short, race.candidates[1] | short) }}</span></div>{% endif %}
   </div>
   {% endif %}
+  {% if no_new %}<p class="thin-note"><b>No newer poll in our data.</b> The latest poll here ended {{ no_new.strftime("%B %-d, %Y") }}. {{ "This is the last average we could compute from it, not a current reading." if avg.expired else "The average can't show any change since then." }} It updates as soon as a new poll reaches our sources.</p>{% endif %}
   {% if thin %}<p class="thin-note"><b>Limited data.</b> Only {{ avg.n_polls }} poll{{ "s" if avg.n_polls != 1 }} carry weight in this average, so one new poll can move it a lot. Read it as a rough indication, not a measurement.</p>{% endif %}
-  <p class="avg-note">Weighted average of {{ avg.n_polls }} poll{{ "s" if avg.n_polls != 1 }} (of {{ avg.n_polls_total }} on record), as of {{ avg.as_of.strftime("%B %-d, %Y") }}. Half-life {{ race.half_life_days }} days. <a href="/methodology/">Method</a> · <a href="/api/{{ race.id }}.json">JSON</a></p>
+  <p class="avg-note">Weighted average of {{ avg.n_polls }} poll{{ "s" if avg.n_polls != 1 }} (of {{ avg.n_polls_total }} on record), {{ "completed through " ~ stale.strftime("%B %-d, %Y") if stale else "as of " ~ avg.as_of.strftime("%B %-d, %Y") }}. Half-life {{ race.half_life_days }} days. <a href="/methodology/">Method</a> · <a href="/api/{{ race.id }}.json">JSON</a></p>
 </section>
 
 {% if people %}
@@ -45,8 +46,13 @@
 </section>
 {% else %}
 <section class="empty-state">
+  {% if avg.n_polls_total %}
+  <h2>No recent polls</h2>
+  <p>The latest of the {{ avg.n_polls_total }} poll{{ "s" if avg.n_polls_total != 1 }} on record{% if latest_poll %} ended {{ latest_poll.strftime("%B %-d, %Y") }} and{% endif %} is too old to average. The full list is below, and the average returns with the next new poll.</p>
+  {% else %}
   <h2>No qualifying polls yet</h2>
   <p>We haven't recorded a public poll for this matchup. The page is live so it fills in automatically the moment a pollster tests it. In the meantime, see the <a href="/2028/president/vance-vs-newsom/">most-polled 2028 matchup</a> or the <a href="/2028/democratic-primary/">primary averages</a>.</p>
+  {% endif %}
 </section>
 {% endif %}
 
@@ -132,6 +138,7 @@
   <p>Primary polls are volatile: the field is not set, many respondents name whoever is in the news, and "undecided" is often the largest answer. Candidates are shown only when at least one poll in the window tested them, so a candidate's average can move simply because different pollsters include different names. Use the trend chart, not any single poll.</p>
   {% elif race.kind == "approval" %}
   <p>Approval is the most frequently polled question in American politics, so this tracker uses a short {{ race.half_life_days }}-day half-life and damps pollsters that publish weekly so no single tracker dominates. Adult, registered-voter and likely-voter polls all count, one population per poll (likely voters first); registered and likely-voter samples typically read one to three points more favourable for the president than all-adult samples.</p>
+  {% if hand_checked %}<p>Wikipedia's approval table, our main source, stopped getting new polls in late November 2026, so we add newer ones by hand from the pollster's own release. We add firms already in this average that ask directly about approval, whose release we can read and whose terms do not rule out reuse. That leaves out some recent polls, including those by YouGov, AP-NORC, Fox News and Morning Consult, until they reach Wikipedia. <a href="/methodology/#hand-checked">Why that matters</a>.</p>{% endif %}
   {% else %}
   <p>The generic ballot asks which party's candidate for Congress a respondent would support. It is a national number and does not map directly onto seats: because of district geography a party usually needs a national lead of a few points to be favoured to win the House.</p>
   {% endif %}

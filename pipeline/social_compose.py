@@ -96,6 +96,13 @@ def delta(now: float | None, before: float | None) -> str:
     return f"{'▲' if d > 0 else '▼'}{abs(d):.1f}"
 
 
+def lead_delta(now: float | None, before: float | None) -> str:
+    """The change in the lead of whoever margin_label(now) names: ▲ always means that lead grew."""
+    if now is None or before is None or abs(now) < 0.05:  # a tie names no leader
+        return ""
+    return delta(now, before) if now > 0 else delta(-now, -before)
+
+
 def race_title(race: config.Race) -> str:
     return race.short_title if race.kind != "primary" else race.title.replace(" Polls", "").replace("Primary", "primary")
 
@@ -161,7 +168,7 @@ def poll_post(pid: str, polls: pd.DataFrame, ratings, today: date) -> Post | Non
             d = delta(ap, before.values.get("Approve") if before.values else None)
         else:
             avg_line = "Our average: " + margin_label(now.margin, race.candidates[0], race.candidates[1])
-            d = delta(now.margin, before.margin)
+            d = lead_delta(now.margin, before.margin)
         if not before.values:
             avg_line += " (only recent poll)"
         elif d:
@@ -205,7 +212,7 @@ def roundup_post(polls: pd.DataFrame, ratings, today: date) -> Post | None:
             label = "Dem primary" if rid.startswith("dem") else "GOP primary"
         else:
             val = margin_label(now.margin, race.candidates[0], race.candidates[1])
-            d = delta(now.margin, prev.margin)
+            d = lead_delta(now.margin, prev.margin)
             label = race.short_title
         rows.append((label, val, d if d and d != "no change" else ""))
         lines.append(f"{label}: {val}" + (f" ({d})" if d and d != "no change" else ""))

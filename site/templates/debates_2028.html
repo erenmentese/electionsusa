@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ad, explore %}
+{% block head %}<script type="application/ld+json">{{ ld_faq | tojson }}</script>{% endblock %}
+{% block content %}
+<article>
+<header class="page-head"><p class="kicker">2028 cycle</p><h1>2028 presidential debate schedule</h1>
+<p class="sub">{{ answer }}</p></header>
+<section class="section">
+<h2>What has been announced</h2>
+<div class="table-scroll">
+<table class="table"><thead><tr><th>When</th><th>Debate</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><b>January 2027</b></td><td>DNC due to publish dates, places, media partners and entry rules for the first two debates</td><td class="muted">Announced</td></tr>
+<tr><td class="nowrap"><b>June 2027</b></td><td>First Democratic primary debate</td><td class="muted">Planned; day and place to come</td></tr>
+<tr><td class="nowrap"><b>July 2027</b></td><td>Second Democratic primary debate</td><td class="muted">Planned; day and place to come</td></tr>
+<tr><td class="nowrap"><b>Later in 2027</b></td><td>Three more Democratic primary debates</td><td class="muted">Planned; months not published</td></tr>
+<tr><td class="nowrap"><b>2028, to March</b></td><td>Seven Democratic primary debates, including those in the early-voting states; the last is planned for March</td><td class="muted">Planned</td></tr>
+<tr><td class="nowrap"><b>Not set</b></td><td>Republican primary debates</td><td class="muted">No schedule announced</td></tr>
+<tr><td class="nowrap"><b>Not set</b></td><td>General-election debates</td><td class="muted">No dates or sponsor announced</td></tr>
+</tbody></table>
+</div>
+<p class="muted small">Sources: <a href="https://democrats.org/dnc-announces-framework-for-the-2028-democratic-presidential-primary-debates/" rel="nofollow noopener">Democratic National Committee, November 23, 2026</a>; <a href="https://www.uspresidentialelectionnews.com/2028-republican-primary-debate-schedule/" rel="nofollow noopener">Election Central on the Republican debates</a>; <a href="https://www.debates.org/news/" rel="nofollow noopener">Commission on Presidential Debates</a>. Checked {{ checked }}.</p>
+</section>
+{{ ad("debates2028-mid") }}
+<section class="section prose">
+<h2>The Democratic rules so far</h2>
+<ul>
+<li>At most 20 candidates. If the field is large, early debates may run over two nights in a row, with the line-up for each drawn at random.</li>
+<li>Entry depends on polling and other measures such as grassroots fundraising. The thresholds are not published yet.</li>
+<li>Candidates must sign the party's fair campaign practices pledge, which covers outside spending on their behalf.</li>
+<li>A candidate who joins a debate the party has not approved cannot take part in later DNC debates.</li>
+<li>Under the party's <a href="https://democrats.org/wp-content/uploads/2026/11/Adopted-2028-Delegate-Selection-Rules.pdf" rel="nofollow noopener">delegate rules</a>, campaigning in a state that breaks the primary calendar can also cost a candidate the debates.</li>
+</ul>
+<p>The DNC calls this an initial framework and keeps the right to change it.</p>
+<h2>The Republican side</h2>
+<p>The Republican National Committee has published no schedule. Its members choose a chair in January 2027, a contest reported to have implications for the debate rules (<a href="https://www.yahoo.com/news/politics/articles/rnc-leadership-fight-tests-trumps-144747122.html" rel="nofollow noopener">Newsmax via Yahoo News</a>). President Trump's suggestion to start in about a year came in a <a href="https://hughhewitt.com/president-trump-returns-to-the-hugh-hewitt-show-2" rel="nofollow noopener">radio interview on November 12, 2026</a>.</p>
+</section>
+<section class="section prose faq" id="faq">
+<h2>Questions</h2>
+{% for q, a in faq %}<h3>{{ q }}</h3><p>{{ a }}</p>{% endfor %}
+</section>
+<section class="section prose"><p>See also <a href="/2028/candidates/">who is running in 2028</a>, the <a href="/2028/calendar/">primary calendar</a> and the <a href="/2028/democratic-primary/">Democratic</a> and <a href="/2028/republican-primary/">Republican</a> primary averages.</p></section>
+{{ explore(path) }}
+</article>
+{% endblock %}

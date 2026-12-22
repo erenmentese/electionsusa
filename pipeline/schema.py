@@ -24,7 +24,7 @@ POLL_COLUMNS = [
     "candidate",      # candidate / option label exactly as in config
     "pct",            # float, 0-100
     "source_url",     # where the number came from
-    "source_type",    # seed | wikipedia | manual
+    "source_type",    # seed | wikipedia | manual (data/manual_polls.csv)
     "notes",          # free text (e.g. "approximate, from press report")
     "fetched_at",     # ISO timestamp
 ]

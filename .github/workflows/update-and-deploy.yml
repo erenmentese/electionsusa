@@ -74,12 +74,30 @@ jobs:
           npx --yes wrangler@3.114.0 pages deploy dist --project-name=electionsusa --branch="$BRANCH" --commit-dirty=true
 
       # Bing and the other IndexNow engines hear about changed pages right away (Google reads the sitemap).
-      # Waits for Vercel to deploy the push above, then submits URLs whose lastmod changed.
+      # The sitemap of the last submitted build is kept in the Actions cache; only URLs whose lastmod changed
+      # since then are submitted, and nothing on the first run or when the cache is gone.
+      - name: Restore the last submitted sitemap
+        if: github.event_name != 'pull_request' && github.ref_name == 'main'
+        uses: actions/cache/restore@v4
+        with:
+          path: .indexnow
+          key: indexnow-sitemap-${{ github.run_id }}
+          restore-keys: indexnow-sitemap-
       - name: Notify IndexNow
+        id: indexnow
         if: github.event_name != 'pull_request' && github.ref_name == 'main'
         run: |
+          mkdir -p .indexnow
           python -m pipeline.build
-          python -m pipeline.indexnow --sitemap dist/sitemap.xml --wait 150
+          python -m pipeline.indexnow --sitemap dist/sitemap.xml --previous .indexnow/sitemap.xml --wait 150
+          cp dist/sitemap.xml .indexnow/sitemap.xml
+        continue-on-error: true
+      - name: Keep this sitemap for the next run
+        if: steps.indexnow.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: .indexnow
+          key: indexnow-sitemap-${{ github.run_id }}
         continue-on-error: true
 
       - name: Post new polls to X

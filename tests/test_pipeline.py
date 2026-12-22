@@ -30,6 +30,8 @@ def test_candidate_matching():
     assert match_candidate("Rubio[a]", race) == "Marco Rubio"
     assert match_candidate("Undecided", race) == "Other/Undecided"
     assert match_candidate("Sample size", race) is None
+    dem = config.RACE_BY_ID["dem-primary-2028"]
+    assert match_candidate("Mark Kelly", dem) == "Mark Kelly" and match_candidate("Laura Kelly", dem) is None
 
 
 def test_wikipedia_table_parsing():
@@ -103,7 +105,10 @@ def test_weights_use_the_grade_the_table_shows():
     polls, _, ratings = build.load_data()
     grades = average._grade_lookup(ratings)
     for race in config.RACES:
-        wide = average.to_wide(polls, race).assign(sample_size=600.0)  # leaves only the quality factor
+        wide = average.to_wide(polls, race)
+        if wide.empty:
+            continue
+        wide = wide.assign(sample_size=600.0)  # leaves only the quality factor
         shown = [config.GRADE_WEIGHTS.get(average.pollster_grade(p, s, grades) or "", config.DEFAULT_GRADE_WEIGHT)
                  for p, s in zip(wide["pollster"], wide["sponsor"])]
         assert average.static_weights(wide, grades).round(6).tolist() == pd.Series(shown).round(6).tolist(), race.id

@@ -1,11 +1,12 @@
 """Tell Bing, Yandex and the other IndexNow engines which pages changed.
 
-The deploy workflow builds the site, compares the new sitemap with the live one and posts every URL
-whose lastmod moved (or that is new) to api.indexnow.org. The key file at the site root proves we
+The deploy workflow keeps the sitemap of the last submitted build, compares the new one with it and posts every
+URL whose lastmod moved (or that is new) to api.indexnow.org. Without a usable previous sitemap it submits nothing:
+resubmitting the whole site on every run is what the protocol asks sites not to do. The key file at the site root proves we
 own the host. Google does not use IndexNow; it reads the sitemap.
 
-    python -m pipeline.indexnow --sitemap dist/sitemap.xml            # submit changes
-    python -m pipeline.indexnow --sitemap dist/sitemap.xml --dry-run  # list them only
+    python -m pipeline.indexnow --sitemap dist/sitemap.xml --previous old.xml            # submit changes
+    python -m pipeline.indexnow --sitemap dist/sitemap.xml --previous old.xml --dry-run  # list them only
 """
 from __future__ import annotations
 
@@ -35,6 +36,15 @@ def changed(new: str, old: str) -> list[str]:
     return [u for u, mod in parse(new).items() if u not in before or before[u] != mod]
 
 
+def read_sitemap(path: str) -> str | None:
+    """The file's text if it is a sitemap with URLs in it, else None (missing, empty, or an error page)."""
+    try:
+        text = open(path, encoding="utf-8").read()
+    except OSError:
+        return None
+    return text if "<urlset" in text and parse(text) else None
+
+
 def submit(urls: list[str], session: requests.Session | None = None) -> int:
     if not urls:
         return 0
@@ -50,16 +60,15 @@ def submit(urls: list[str], session: requests.Session | None = None) -> int:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sitemap", default=str(config.DIST_DIR / "sitemap.xml"))
+    ap.add_argument("--previous", required=True, help="sitemap of the last submitted build")
     ap.add_argument("--wait", type=int, default=0, help="seconds to wait first, so the deploy is live")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    new = open(args.sitemap, encoding="utf-8").read()
-    try:
-        old = requests.get(f"{config.SITE['url']}/sitemap.xml", timeout=30).text
-    except requests.RequestException as e:
-        log.warning("could not read the live sitemap (%s); submitting every URL", e)
-        old = ""
+    new, old = read_sitemap(args.sitemap), read_sitemap(args.previous)
+    if new is None or old is None:
+        log.warning("no usable %s sitemap; submitting nothing", "new" if new is None else "previous")
+        return 0
     urls = changed(new, old)
     log.info("%d changed URL(s)", len(urls))
     if args.dry_run:
