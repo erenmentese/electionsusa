@@ -70,6 +70,13 @@ def test_milestones_and_roundup():
     assert rp and rp.key == "roundup:2026-10-26" and "Trump approval" in rp.text
 
 
+def test_the_arrow_follows_the_named_leader():
+    assert sc.lead_delta(-4.7, -6.3) == "▼1.6"   # Harris +6.3 -> +4.7: the lead we name shrank
+    assert sc.lead_delta(-6.3, -4.7) == "▲1.6"
+    assert sc.lead_delta(1.0, -2.0) == "▲3.0"    # the lead changed hands
+    assert sc.lead_delta(0.0, 2.0) == "" and sc.lead_delta(None, 1.0) == ""
+
+
 def test_card_renders_png():
     polls = sc.validate_polls(seed_polls_frame())
     pid = polls[polls.race_id == "pres-2028-vance-newsom"].sort_values("end_date")["poll_id"].iat[-1]

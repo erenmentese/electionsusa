@@ -63,7 +63,7 @@ SITE = {
         "IS", "LI", "NO",  # rest of the EEA
         "GB", "CH",
     ],
-    "privacy_updated": "November 6, 2026",  # bump whenever privacy.html text changes
+    "privacy_updated": "December 23, 2026",  # bump whenever privacy.html text changes
     "language": "en",
 }
 
@@ -81,70 +81,85 @@ INAUGURATION_2029 = date(2029, 1, 20)
 PAGE_REVISED = {
     "results": date(2026, 10, 31),      # state and year results pages, the 2028 map (certified 1976-2024 data)
     "scorecard": date(2026, 11, 3),     # /pollsters/ and pollster pages without a recent poll
-    "methodology": date(2026, 11, 3),
+    "methodology": date(2026, 12, 23),
     "about": date(2026, 11, 4),
 }
 
 # DNC: early window approved by the full DNC on August 15, 2026 (Rules and Bylaws proposal of July 24).
-# RNC: its nominating-process committee voted in September 2026 to keep Iowa first; no dates are set.
-DNC_CALENDAR_SOURCE = "https://washingtonstatestandard.com/2026/08/15/repub/dnc-approves-2028-presidential-nominating-cycle-starting-in-south-carolina-nevada/"
-BALLOTPEDIA_DNC_SOURCE = "https://news.ballotpedia.org/2026/07/31/democratic-national-committee-announces-proposed-early-states-for-2028-democratic-presidential-calendar/"
+# RNC: the full committee voted on September 10, 2026 to keep Iowa, New Hampshire, Nevada and South Carolina first; no dates.
+DNC_CALENDAR_SOURCE = "https://democrats.org/dnc-votes-to-officially-select-early-states-for-2028-democratic-presidential-nominating-calendar/"
+DNC_DEBATES_SOURCE = "https://democrats.org/dnc-announces-framework-for-the-2028-democratic-presidential-primary-debates/"
+PHILADELPHIA_SOURCE = "https://6abc.com/post/dnc-news-democratic-national-committee-chooses-philadelphia-2028-convention-xfinity-mobile-arena/20158640/"
+DNC_CONVENTION_SOURCE = "https://democrats.org/dnc-announces-2028-convention-date-and-host-city-frontrunners/"
 FHQ_CALENDAR = "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html"
-RNC_IOWA_SOURCE = "https://www.kttc.com/2026/09/10/gop-keep-iowa-first-2028-primary-caucus-calendar/"
+FHQ_MICHIGAN = "https://www.frontloadinghq.com/2026/12/michigan-primary-bill-headed-to-governor.html"
+RNC_CALENDAR_SOURCE = "https://www.southcarolinapublicradio.org/sc-news/2026-09-14/south-carolina-keeps-first-in-the-south-slot-on-gop-2028-presidential-calendar"
+NH_SOURCE = "https://www.nhpr.org/nh-news/2026-12-02/carleigh-beriont-nh-newhampshire-secretary-of-state-voting-elections-politics"
 
 PRIMARY_CALENDAR_2028 = [
     # (when, what, note, source url, status): status "set" (party-approved) or "tentative"
-    ("Jan 2028", "Republican contests begin in Iowa, then New Hampshire",
-     "The RNC's nominating-process committee voted in September 2026 to keep Iowa first. No dates are set; Jan 3 (Iowa) and Jan 11 (New Hampshire) are estimates.", RNC_IOWA_SOURCE, "tentative"),
+    ("Jun 2027", "First Democratic primary debate", "Planned by the DNC, with a second in July 2027. Exact dates, places and entry rules are due in January 2027.", DNC_DEBATES_SOURCE, "tentative"),
+    ("Jan 2028", "Republican contests begin in Iowa, then New Hampshire, Nevada and South Carolina",
+     "The full RNC voted on September 10, 2026 to keep these four first. No dates are set; Jan 3 (Iowa) and Jan 11 (New Hampshire) are estimates.", RNC_CALENDAR_SOURCE, "tentative"),
     ("Jan 22, 2028", "South Carolina Democratic primary", "First contest on the Democratic calendar approved by the DNC on August 15, 2026.", DNC_CALENDAR_SOURCE, "set"),
     ("Feb 1, 2028", "Nevada Democratic primary", "DNC-approved early window.", DNC_CALENDAR_SOURCE, "set"),
-    ("Feb 8, 2028", "New Hampshire Democratic primary", "DNC-approved date; New Hampshire law requires its primary to come first, so the state-run primary may be earlier and this contest party-run.", FHQ_CALENDAR, "tentative"),
+    ("Feb 8, 2028", "New Hampshire Democratic primary", "DNC-approved date; New Hampshire law requires its primary to come first, and the secretary of state alone sets the date, so the state-run primary may be earlier and this contest party-run.", NH_SOURCE, "tentative"),
     ("Feb 15, 2028", "New Mexico Democratic primary", "DNC-approved date; New Mexico law currently sets its primary in June, so the date needs a law change or a party-run contest.", FHQ_CALENDAR, "tentative"),
-    ("Feb 22, 2028", "Michigan Democratic primary", "DNC-approved date; Michigan law already sets the fourth Tuesday in February.", DNC_CALENDAR_SOURCE, "set"),
+    ("Feb 22, 2028", "Michigan Democratic primary", "DNC-approved date, and already the date in Michigan law, but the DNC also wants the legislature to limit that date to 2028.", FHQ_MICHIGAN, "tentative"),
     ("Feb 29, 2028", "Virginia Democratic primary", "DNC-approved date; Virginia law currently holds its primary on Super Tuesday, so it needs a law change.", FHQ_CALENDAR, "tentative"),
     ("Mar 7, 2028", "Super Tuesday", "The largest single day of delegate allocation; about 14 states are scheduled so far.", FHQ_CALENDAR, "set"),
-    ("Jun 2028", "Final primaries", "Nominating season ends.", "", "tentative"),
-    ("Jul–Aug 2028", "National conventions", "Nominees formally selected.", "", "tentative"),
-    ("Sep–Oct 2028", "General election debates", "Dates set by the Commission on Presidential Debates or the campaigns.", "", "tentative"),
+    ("Mar 2028", "Last planned Democratic primary debate", "The twelfth of 12 in the DNC's initial plan.", DNC_DEBATES_SOURCE, "tentative"),
+    ("Jun 6, 2028", "Final primaries", "The latest date on the calendar so far: Montana, New Jersey, New Mexico, South Dakota and Washington, D.C.", FHQ_CALENDAR, "tentative"),
+    ("Aug 7–10, 2028", "Democratic National Convention, Philadelphia", "Dates announced on March 2, 2026; Philadelphia was named host city in December 2026.", (DNC_CONVENTION_SOURCE, PHILADELPHIA_SOURCE), "set"),
+    ("Summer 2028", "Republican National Convention, Houston", "Houston was chosen in 2023. The dates have not been announced.", "https://www.houstonfirst.com/news/rnc-selects-houston-for-2028-republican-national-convention", "tentative"),
+    ("Fall 2028", "General election debates", "No dates, places or sponsor have been announced.", "https://www.debates.org/news/", "tentative"),
     ("Nov 7, 2028", "Election Day", "Set by federal law: the Tuesday after the first Monday in November.", "", "set"),
-    ("Dec 2028", "Electors meet", "Electoral College votes are cast in state capitals.", "", "set"),
+    ("Dec 19, 2028", "Electors meet", "Electoral College votes are cast in the states, on the first Tuesday after the second Wednesday in December.", "https://www.law.cornell.edu/uscode/text/3/7", "set"),
     ("Jan 6, 2029", "Congress counts electoral votes", "", "", "set"),
     ("Jan 20, 2029", "Inauguration Day", "", "", "set"),
 ]
-CALENDAR_CHECKED = "November 3, 2026"
+CALENDAR_CHECKED = "December 22, 2026"
+DEBATES_CHECKED = "December 22, 2026"
+SENATE_2028_CHECKED = "December 22, 2026"
 
 # 2028 candidate status. Everyone in the primary averages is "not declared" unless listed here with a source.
 # Statuses: "declared" (formal launch), "exploratory" (exploratory committee), "ruled out" (said they will not run).
-CANDIDATES_CHECKED = "December 4, 2026"
-REUTERS_2028_FIELD = "https://www.yahoo.com/news/politics/articles/midterms-over-democrats-plunge-wide-111023616.html"
+CANDIDATES_CHECKED = "December 22, 2026"
 CANDIDATE_STATUS_2028 = {
     # name: (status, public statement, source url). Statements are dated so a stale one reads as stale.
-    "Gavin Newsom": ("not declared", 'Said on November 13, 2026 that the decision will come "early January."',
-                     "https://www.foxnews.com/politics/newsom-reveals-when-decide-2028-white-house-bid-growing-speculation"),
-    "Kamala Harris": ("not declared", 'Said in October 2026: "I haven\'t decided yet. I will, I promise."',
-                      "https://www.aol.com/articles/harris-tells-keke-palmer-she-215438000.html"),
+    "Gavin Newsom": ("not declared", 'Said in an interview published December 18, 2026 that the decision will come "over the course of the next month or two."',
+                     "https://news.bloomberglaw.com/california-brief/newsom-says-time-is-running-out-to-decide-on-white-house-bid"),
+    "Kamala Harris": ("not declared", 'Said in December 2026: "I am actively thinking about it," with no decision made.',
+                      "https://foxnews.com/politics/kamala-harris-actively-mulling-2028-white-house-bid"),
     "Pete Buttigieg": ("not declared", 'Said on November 18, 2026 that nothing is coming "in the next few weeks."',
                        "https://www.ms.now/news/pac-launches-effort-recruit-pete-buttigieg-for-president-in-2028"),
-    "Alexandria Ocasio-Cortez": ("not declared", "Said on August 9, 2026 that a 2028 run for president or the Senate is not ruled out.",
-                                 "https://www.cnbc.com/2026/08/09/ocasio-cortez-hasnt-ruled-out-running-for-president-or-senate-in-2028.html"),
-    "Josh Shapiro": ("not declared", 'Said on November 13, 2026 that it is a family decision: "when we\'re ready to say something, we\'ll let you know."',
-                     "https://www.inquirer.com/politics/pennsylvania/josh-shapiro-democrats-conference-presidential-candidates-20261113.html"),
-    "Andy Beshear": ("not declared", "Said in November 2026 that the decision will come after the term as Democratic Governors Association chair ends.",
-                     "https://www.aol.com/articles/kentucky-governor-says-democratic-gains-004202000.html"),
-    "Cory Booker": ("not declared", 'Said on November 29, 2026 that a second run will get "a lot of hard thought."',
+    "Alexandria Ocasio-Cortez": ("ruled out", "Announced on December 8, 2026 a run for the U.S. Senate in 2028 instead of president. Pollsters may keep asking about a presidential run for a while.",
+                                 "https://www.nbcnews.com/politics/2028-election/alexandria-ocasio-cortez-running-senate-forgoing-presidential-run-rcna613297"),
+    "Josh Shapiro": ("not declared", 'Said on November 13, 2026 that it is a family decision: "When we\'re ready to say something, we\'ll let you know."',
+                     "https://www.yahoo.com/news/politics/articles/shapiro-presidential-campaign-family-decision-202139418.html"),
+    "Andy Beshear": ("not declared", 'Said on December 15, 2026, after reports of campaign hiring, that there was no announcement: "If we end up having that, I\'ll let you know."',
+                     "https://www.whas11.com/article/news/politics/report-andy-beshear-begins-hiring-staff-for-2028-presidential-campaign/417-191aff01-8a78-4832-8972-8f1b24bbd043"),
+    "Cory Booker": ("not declared", 'Said in November 2026 that a second run will get "a lot of hard thought."',
                     "https://foxnews.com/politics/exhaustion-lingers-after-2026-midterms-2028-white-house-race-already-underway"),
-    "JD Vance": ("not declared", 'Said on November 16, 2026: "We\'ll figure it out sometime next year… I haven\'t made a decision."',
-                 "https://www.cnbc.com/2026/11/17/jd-vance-2028-presidential-run-decision.html"),
-    "Marco Rubio": ("not declared", 'Said in November 2026: "just not going to talk about 2028 anymore."',
-                    "https://www.yahoo.com/news/politics/articles/more-more-hill-republicans-looking-173513091.html"),
-    "Ron DeSantis": ("not declared", "Has declined to rule out another run.", REUTERS_2028_FIELD),
+    "Jon Ossoff": ("not declared", 'Said in an October 2026 debate: "I\'m not running for president." Asked again on December 9, 2026, did not repeat it and said: "I don\'t covet an office."',
+                   "https://newsweek.com/jon-ossoff-accused-of-dodging-question-about-2028-presidential-ambitions-12810647"),
+    "Mark Kelly": ("not declared", 'Said on December 11, 2026 of a decision on 2028: "I don\'t have a timeline."',
+                   "https://www.yahoo.com/news/politics/articles/sen-mark-kelly-tells-reporters-201538093.html"),
+    "JB Pritzker": ("not declared", "Said in December 2026 that any decision will rest on what is best for Illinois.",
+                    "https://chicago.suntimes.com/columnists/2026/12/11/pritzker-presidency-trump-education-tax-credit-program-rich-miller"),
+    "JD Vance": ("not declared", 'Said in December 2026 that no decision has been made and that the new year is the time to "think about it seriously."',
+                 "https://newsweek.com/jd-vance-admits-hes-a-procrastinator-as-2028-rumors-swirl-12810886"),
+    "Marco Rubio": ("not declared", 'Asked about 2028 on December 9, 2026, said there are "no plans to do anything other than" the current two jobs.',
+                    "https://www.wcax.com/2026/12/09/rubio-is-set-take-questions-his-political-future-divisive-trump-policies/"),
+    "Ron DeSantis": ("not declared", "Said in November 2026 that smart contenders would wait to see how things develop.",
+                     "https://justthenews.com/politics-policy/elections/desantis-rejects-supreme-court-speculation-nation-looks-2028-election"),
     "Donald Trump Jr.": ("not declared", 'Posted in May 2025: "ZERO interest in running for office in 28 or anytime soon," '
-                         'though "maybe one day." We found no newer statement.',
-                         "https://www.cbsnews.com/news/trump-jr-maybe-one-day-run-for-president/"),
+                         "without ruling it out for later.",
+                         "https://www.foxnews.com/politics/donald-trump-jr-has-zero-interest-2028-run-isnt-ruling-out-possibility-political-future"),
     "Nikki Haley": ("ruled out", 'Said on November 29, 2026: "Well, I\'m not running."',
                     "https://www.yahoo.com/news/politics/articles/m-not-running-nikki-haley-181008831.html"),
-    "Robert F. Kennedy Jr.": ("ruled out", 'Said in May 2026: "No, I\'m not going to run." We found no newer statement.',
-                              "https://www.yahoo.com/news/articles/kennedy-balancing-maha-white-house-113051592.html"),
+    "Robert F. Kennedy Jr.": ("ruled out", 'Said on May 7, 2026: "No, I\'m not going to run."',
+                              "https://www.cbsnews.com/news/robert-f-kennedy-rfk-jr-says-not-running-president-2028/"),
 }
 
 # Analysis pieces and the day each was first published (datePublished never moves)
@@ -196,7 +211,7 @@ RACES: list[Race] = [
         title="Trump Approval Rating Tracker",
         slug="approval/trump",
         kind="approval",
-        description="Daily-updated polling average of President Trump's job approval, with every underlying poll and pollster.",
+        description="Polling average of President Trump's job approval, with every underlying poll and pollster.",
         candidates=["Approve", "Disapprove"],
         parties={"Approve": "approve", "Disapprove": "disapprove"},
         wikipedia_page="Opinion_polling_on_the_second_Trump_presidency",
@@ -245,14 +260,53 @@ RACES: list[Race] = [
         half_life_days=45,
     ),
     Race(
+        id="pres-2028-vance-harris",
+        short="Vance vs. Harris",
+        title="2028 Presidential Election Polls: Vance vs. Harris",
+        slug="2028/president/vance-vs-harris",
+        kind="general",
+        description="Polling average for a hypothetical JD Vance (R) vs. Kamala Harris (D) 2028 general election.",
+        candidates=["JD Vance", "Kamala Harris"],
+        parties={"JD Vance": "REP", "Kamala Harris": "DEM"},
+        wikipedia_page="Nationwide_opinion_polling_for_the_2028_United_States_presidential_election",
+        wikipedia_section_hint="Vance vs. Harris",
+        half_life_days=45,
+    ),
+    Race(
+        id="pres-2028-rubio-newsom",
+        short="Rubio vs. Newsom",
+        title="2028 Presidential Election Polls: Rubio vs. Newsom",
+        slug="2028/president/rubio-vs-newsom",
+        kind="general",
+        description="Polling average for a hypothetical Marco Rubio (R) vs. Gavin Newsom (D) 2028 general election.",
+        candidates=["Marco Rubio", "Gavin Newsom"],
+        parties={"Marco Rubio": "REP", "Gavin Newsom": "DEM"},
+        wikipedia_page="Nationwide_opinion_polling_for_the_2028_United_States_presidential_election",
+        wikipedia_section_hint="Rubio vs. Newsom",
+        half_life_days=45,
+    ),
+    Race(
+        id="pres-2028-rubio-harris",
+        short="Rubio vs. Harris",
+        title="2028 Presidential Election Polls: Rubio vs. Harris",
+        slug="2028/president/rubio-vs-harris",
+        kind="general",
+        description="Polling average for a hypothetical Marco Rubio (R) vs. Kamala Harris (D) 2028 general election.",
+        candidates=["Marco Rubio", "Kamala Harris"],
+        parties={"Marco Rubio": "REP", "Kamala Harris": "DEM"},
+        wikipedia_page="Nationwide_opinion_polling_for_the_2028_United_States_presidential_election",
+        wikipedia_section_hint="Rubio vs. Harris",
+        half_life_days=45,
+    ),
+    Race(
         id="dem-primary-2028",
         short="Dem primary",
         title="2028 Democratic Primary Polls",
         slug="2028/democratic-primary",
         kind="primary",
         description="National polling average for the 2028 Democratic presidential nomination.",
-        candidates=["Gavin Newsom", "Kamala Harris", "Pete Buttigieg", "Alexandria Ocasio-Cortez", "Josh Shapiro", "Andy Beshear", "Cory Booker", "Other/Undecided"],
-        parties={c: "DEM" for c in ["Gavin Newsom", "Kamala Harris", "Pete Buttigieg", "Alexandria Ocasio-Cortez", "Josh Shapiro", "Andy Beshear", "Cory Booker"]} | {"Other/Undecided": "undecided"},
+        candidates=["Gavin Newsom", "Kamala Harris", "Pete Buttigieg", "Alexandria Ocasio-Cortez", "Josh Shapiro", "Andy Beshear", "Cory Booker", "Jon Ossoff", "Mark Kelly", "JB Pritzker", "Other/Undecided"],
+        parties={c: "DEM" for c in ["Gavin Newsom", "Kamala Harris", "Pete Buttigieg", "Alexandria Ocasio-Cortez", "Josh Shapiro", "Andy Beshear", "Cory Booker", "Jon Ossoff", "Mark Kelly", "JB Pritzker"]} | {"Other/Undecided": "undecided"},
         wikipedia_page="Nationwide_opinion_polling_for_the_2028_Democratic_Party_presidential_primaries",
         wikipedia_section_hint="National",
         half_life_days=60,

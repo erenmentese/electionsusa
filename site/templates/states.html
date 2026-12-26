@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import ad, us_map, ev_bar %}
+{% from "_macros.html" import ad, us_map, ev_bar, explore %}
 {% block head %}
 <script type="application/ld+json">{{ ld_dataset | tojson }}</script>
 {% endblock %}
@@ -53,5 +53,6 @@
 </section>
 
 {{ ad("states-bottom") }}
+{{ explore(path) }}
 </article>
 {% endblock %}

@@ -39,6 +39,7 @@ class RaceAverage:
     polls: pd.DataFrame | None = None                          # wide table of underlying polls
     margin: float | None = None                                # cand1 - cand2 for two-way races
     latest_end_date: date | None = None
+    expired: bool = False                                      # last computable average, shown once polls dry up
     leader: str | None = None
 
 
@@ -136,6 +137,16 @@ def average_as_of(wide: pd.DataFrame, race: config.Race, as_of: date, grades: di
             continue
         out[cand] = round(float((vals[mask] * w[mask]).sum() / w[mask].sum()), 1)
     return out, int(keep.sum())
+
+
+def latest_or_last(polls: pd.DataFrame, race: config.Race, ratings: pd.DataFrame | None, as_of: date) -> RaceAverage:
+    """compute_race, except that an approval average whose newest poll has aged out of the window is replaced by
+    the average as it stood when that poll ended, marked `expired`, so the page shows a dated number, not a blank."""
+    ra = compute_race(polls, race, ratings, as_of=as_of)
+    if race.kind == "approval" and not ra.values and ra.latest_end_date is not None:
+        ra = compute_race(polls, race, ratings, as_of=ra.latest_end_date)
+        ra.expired = True
+    return ra
 
 
 def compute_race(polls: pd.DataFrame, race: config.Race, ratings: pd.DataFrame | None, as_of: date | None = None,

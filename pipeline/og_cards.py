@@ -51,7 +51,8 @@ def headline(race: config.Race, ra: average.RaceAverage) -> tuple[str, str]:
     return margin_label(ra.margin, race.candidates[0], race.candidates[1]), ""
 
 
-def race_card(race: config.Race, ra: average.RaceAverage, colors: dict[str, str], as_of: date) -> CardSpec:
+def race_card(race: config.Race, ra: average.RaceAverage, colors: dict[str, str], as_of: date, stale: date | None = None) -> CardSpec:
+    """`stale`: the newest poll's end date when it is old; the card is then dated by it, not by the build."""
     order = ranked(ra)[:4] if race.kind == "primary" else [c for c in race.candidates if c in ra.values]
     if race.kind == "approval" and ra.margin is not None:
         lead = f"Net {ra.margin:+.1f}".replace("-", "−")
@@ -60,7 +61,7 @@ def race_card(race: config.Race, ra: average.RaceAverage, colors: dict[str, str]
     else:
         lead = margin_label(ra.margin, race.candidates[0], race.candidates[1])
     polls = f"weighted average of {ra.n_polls} poll{'s' if ra.n_polls != 1 else ''}"
-    return CardSpec(kind="figures", kicker=f"Polling average · {as_of.strftime('%B %-d, %Y')}", title=race_title(race),
+    return CardSpec(kind="figures", kicker=f"Polling average · {'polls through ' if stale else ''}{(stale or as_of).strftime('%B %-d, %Y')}", title=race_title(race),
                     figures=[Figure(short(c), pct(ra.values[c]), colors.get(c, "#0e0e0f")) for c in order],
                     note=f"{lead} · {polls}" if lead else polls.capitalize(),
                     footer_left="Every poll linked to its source")
@@ -129,8 +130,9 @@ def states_image(n: history.NationYear, colors: dict[str, str]) -> bytes:
     return to_og(render(states_card(n, colors)))
 
 
-def race_image(race: config.Race, ra: average.RaceAverage, colors: dict[str, str], as_of: date) -> bytes:
-    return to_og(render(race_card(race, ra, colors, as_of)))
+def race_image(race: config.Race, ra: average.RaceAverage, colors: dict[str, str], as_of: date,
+               stale: date | None = None) -> bytes:
+    return to_og(render(race_card(race, ra, colors, as_of, stale)))
 
 
 def site_image(summaries: list[dict], as_of: date) -> bytes:

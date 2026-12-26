@@ -15,25 +15,24 @@ import sys
 
 import pandas as pd
 
-from . import config, dedupe, fetch_markets, fetch_wikipedia
+from . import config, dedupe, fetch_markets, fetch_wikipedia, manual_polls
 from .schema import MARKET_COLUMNS, POLL_COLUMNS, validate_polls
 
 log = logging.getLogger("pipeline")
 
 
-def merge_polls(existing: pd.DataFrame, fresh: pd.DataFrame) -> pd.DataFrame:
-    if fresh.empty:
-        return existing
-    fresh = validate_polls(fresh)
+def merge_polls(existing: pd.DataFrame, fresh: pd.DataFrame, manual: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Existing rows, then fetched ones, then the hand-checked ones, the later winning. Manual rows come only from
+    `manual` (data/manual_polls.csv): those already in `existing` are dropped first, so corrections take effect."""
     existing = validate_polls(existing) if not existing.empty else existing
+    if not existing.empty:
+        existing = existing[existing["source_type"] != "manual"]
+    parts = [existing, validate_polls(fresh) if not fresh.empty else fresh, manual if manual is not None else fresh.iloc[:0]]
+    parts = [p for p in parts if not p.empty]
+    if not parts:
+        return existing
     key = ["race_id", "pollster", "end_date", "population", "candidate"]
-    if existing.empty:
-        return fresh
-    # fetched rows win over seed rows; keep manual rows always
-    manual = existing[existing["source_type"] == "manual"]
-    auto = existing[existing["source_type"] != "manual"]
-    merged = pd.concat([auto, fresh]).drop_duplicates(subset=key, keep="last")
-    merged = pd.concat([merged, manual]).drop_duplicates(subset=key, keep="last")
+    merged = pd.concat(parts).drop_duplicates(subset=key, keep="last")
     # the same poll listed twice under different spellings (see dedupe); population variants stay in the file
     merged = merged[~merged["poll_id"].isin(dedupe.copies(merged))]
     return merged.sort_values(["race_id", "end_date"], ascending=[True, False]).reset_index(drop=True)
@@ -54,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_polls:
         fresh = fetch_wikipedia.fetch_all()
         before = len(polls)
-        polls = merge_polls(polls, fresh)
+        polls = merge_polls(polls, fresh, manual_polls.load())
         log.info("polls: %d -> %d rows (%d fetched)", before, len(polls), len(fresh))
         polls.to_csv(polls_path, index=False)
     if not args.no_markets:
