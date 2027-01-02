@@ -9,6 +9,8 @@ import { RANGES, type Range, type Totals } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+const REVENUE_GOAL = 500; // per month, in the GA4 property currency
+
 const KPIS: { key: keyof Totals; label: string; format: (n: number) => string }[] = [
   { key: "users", label: "Ziyaretçi", format: fmtInt },
   { key: "newUsers", label: "Yeni ziyaretçi", format: fmtInt },
@@ -37,13 +39,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const [d, health] = await Promise.all([getDashboard(range), getHealth()]);
 
   const money = (n: number) => fmtMoney(n, d.currency);
-  const rpm = (t: Totals) => (t.views ? (t.revenue / t.views) * 1000 : 0); // revenue per 1,000 page views
+  // Revenue per 1,000 page views, counting only days that can hold ad revenue.
+  const rpm = d.adViews ? (d.adRevenue / d.adViews) * 1000 : 0;
+  const before = d.adComparable ? d.previous : null;
+  const prevRpm = before?.views ? (before.revenue / before.views) * 1000 : 0;
+  const pace = d.adDays ? (d.adRevenue / d.adDays) * 30 : 0;
   const noRevenueYet = d.source === "ga4" && !d.current.revenue && !d.previous.revenue;
   const revenueTiles = [
-    { label: "Gelir", value: money(d.current.revenue), cur: d.current.revenue, prev: d.previous.revenue },
-    { label: "RPM (1.000 görüntüleme başına)", value: money(rpm(d.current)), cur: rpm(d.current), prev: rpm(d.previous) },
-    { label: "Reklam gösterimi", value: fmtInt(d.current.adImpressions), cur: d.current.adImpressions, prev: d.previous.adImpressions },
-    { label: "Reklam tıklaması", value: fmtInt(d.current.adClicks), cur: d.current.adClicks, prev: d.previous.adClicks },
+    { label: "Gelir", value: money(d.current.revenue), cur: d.current.revenue, prev: before?.revenue ?? 0 },
+    { label: "RPM (1.000 görüntüleme başına)", value: money(rpm), cur: rpm, prev: prevRpm },
+    { label: "Reklam gösterimi", value: fmtInt(d.current.adImpressions), cur: d.current.adImpressions, prev: before?.adImpressions ?? 0 },
+    { label: "Reklam tıklaması", value: fmtInt(d.current.adClicks), cur: d.current.adClicks, prev: before?.adClicks ?? 0 },
   ];
 
   const run = health.run;
@@ -123,6 +129,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
               </div>
             ))}
           </div>
+          {rpm > 0 && (
+            <p className="muted small">
+              Bu tempoyla ayda yaklaşık {money(pace)}. Aylık {money(REVENUE_GOAL)} hedefi için bu RPM ile ayda yaklaşık{" "}
+              {fmtInt(Math.round((REVENUE_GOAL / rpm) * 1000))} görüntüleme gerekir; son {d.adDays} günün temposu ayda{" "}
+              {fmtInt(Math.round((d.adViews / d.adDays) * 30))}.
+            </p>
+          )}
           <div className="grid2">
             <div className="card">
               <h2>Günlük gelir</h2>

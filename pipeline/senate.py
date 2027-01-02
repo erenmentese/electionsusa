@@ -37,6 +37,10 @@ VOTE_FIX = {
     (1978, "WY", "ALAN KOOI SIMPSON"): 82908,
     (1978, "WY", "RAYMOND B. WHITAKER"): 50456,
 }
+# 2022 totals corrected to the FEC's "Federal Elections 2022": the source counts Iowa's blank and spoiled ballots as
+# votes, and has partial returns for Missouri.
+VOTE_FIX.update({(2022, "MO", "ERIC SCHMITT"): 1146966, (2022, "MO", "TRUDY BUSCH VALENTINE"): 872694})
+TOTAL_FIX = {(2022, "MO"): 2069130, (2022, "IA"): 1216646}
 # Contests where the source writes every name surname first without a comma ("WYDEN RON").
 SURNAME_FIRST = {(2022, "OR")}
 EXTRA_NOTES = {
@@ -50,7 +54,7 @@ NOTES = {
 NOT_CANDIDATES = re.compile(r"BLANK|SCATTER|UNDER ?VOTES?|OVER ?VOTES?|VOID|^OTHER$|^WRITE-?IN", re.I)
 SUFFIXES = {"JR", "JR.", "SR", "SR.", "II", "III", "IV"}
 NAME_FIXES = {"Dewine": "DeWine", "Demint": "DeMint", "Deconcini": "DeConcini", "Mackay": "MacKay", "Larocco": "LaRocco",
-              "Macgovern": "MacGovern", "Deb.": "de B.", "(bud)": "(Bud)"}
+              "Macgovern": "MacGovern", "Jd": "JD", "Deb.": "de B.", "(bud)": "(Bud)"}
 # Names as the candidates were known, where the source gives a full legal name or an inline nickname.
 KNOWN_AS = {
     "Adam Paul Laxalt": "Adam Laxalt", "Alan Kooi Simpson": "Alan K. Simpson", "Alexander Alexi Giannoulias": "Alexi Giannoulias",
@@ -180,7 +184,7 @@ def load(path=SENATE) -> dict[str, list[Race]]:
                     shares=po != "LA", note=NOTES.get((int(cycle), po, bool(special)), ""))
         if (final["year"] > cycle).any():          # Georgia's January 2021 runoffs
             race.when = f"January {int(final['year'].max())}"
-        race.total = int(final["totalvotes"].max())
+        race.total = TOTAL_FIX.get((int(cycle), po), int(final["totalvotes"].max()))
         real = final[~final["candidate"].str.contains(NOT_CANDIDATES)]
         for raw, rows in real.groupby("candidate"):
             votes = VOTE_FIX.get((int(cycle), po, raw), int(rows["candidatevotes"].sum()))
@@ -276,6 +280,9 @@ def _extra_races() -> list[Race]:
         given = {w: wpct, **({r: rpct} if r and rpct is not None else {})} if wpct is not None else {}
         out.append(Race(year=year, po=po, special=True, candidates=cands, when=month, given=given,
                         shares=wpct is not None, note=EXTRA_NOTES.get((year, po), "")))
+    # Connecticut 2022 is missing from the source; votes from the FEC's "Federal Elections 2022", party lines added together
+    out.append(Race(year=2022, po="CT", special=False, total=1259887,
+                    candidates=[Candidate("Richard Blumenthal", "D", 723864), Candidate("Leora Levy", "R", 535943)]))
     for po, special, w, wp, r, rp in CALLED:
         out.append(Race(year=CALLED_YEAR, po=po, special=special, candidates=[Candidate(w, wp, 0), Candidate(r, rp, 0)],
                         shares=False, note=CALLED_NOTE))

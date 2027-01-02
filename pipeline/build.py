@@ -32,6 +32,7 @@ NAV = [
     ("Pollsters", "/pollsters/"),
 ]
 NAV_MORE = [
+    ("2028 Election", "/2028/"),
     ("Election Updates", "/updates/"),
     ("2028 Candidates", "/2028/candidates/"),
     ("Analysis", "/analysis/"),
@@ -70,7 +71,7 @@ def clip(text: str, limit: int = DESCRIPTION_MAX) -> str:
     if len(text) <= limit:
         return text
     cut = text[:limit]
-    end = max((m.start() for m in re.finditer(r"(?<![ap]\.m)[.?] ", cut)), default=-1)  # "10 a.m. ET" is not a sentence end
+    end = max((m.start() for m in re.finditer(r"(?<![ap]\.m)(?<!\bvs)[.?] ", cut)), default=-1)  # nor is "10 a.m. ET" or "Vance vs. Newsom" a sentence end
     if end >= limit // 2:
         return cut[:end + 1]
     return cut[:cut.rfind(" ")].rstrip(",;:") + "…"
@@ -167,6 +168,21 @@ def primary_colors(race: config.Race, top: list[str]) -> dict[str, str]:
     return {c: palette[i % len(palette)] for i, c in enumerate(top)}
 
 
+def stale_since(ra: average.RaceAverage, as_of: date) -> date | None:
+    """The end date of the newest poll when it is more than FRESH_DAYS old, else None. A page then dates its
+    average by that poll instead of by the build, which would pass old data off as current."""
+    if ra.latest_end_date is None:
+        return None
+    latest = pd.Timestamp(ra.latest_end_date).date()
+    return latest if (as_of - latest).days > FRESH_DAYS else None
+
+
+def dated_value(value: str, ra: average.RaceAverage, as_of: date) -> str:
+    """A figure for a link list, with its date when it rests on old polls: "37.0% approve (Nov 21)"."""
+    old = stale_since(ra, as_of)
+    return f"{value} ({old.strftime('%b %-d')})" if old else value
+
+
 def answer_sentence(race: config.Race, ra: average.RaceAverage, as_of: date) -> str:
     """One quotable, dated sentence with the current average: the page lead and its meta description."""
     v = ra.values
@@ -174,13 +190,17 @@ def answer_sentence(race: config.Race, ra: average.RaceAverage, as_of: date) -> 
         return ""
     national = "national " if race.kind == "primary" else ""
     src = f"the ElectionsUSA average of {ra.n_polls} {national}poll{'s' if ra.n_polls != 1 else ''}"
-    when = f"as of {as_of.strftime('%B %-d, %Y')}"
+    when = f", as of {as_of.strftime('%B %-d, %Y')}"
+    old = stale_since(ra, as_of)
+    if old:
+        src, when = f"{src} completed through {old.strftime('%B %-d, %Y')}", ""
+    stands = "stood" if old and race.kind == "approval" else "stands"
     if race.kind == "approval":
         who = race.short_title.removesuffix(" approval")
         if "Disapprove" not in v:
-            return f"{who}'s job approval stands at {v['Approve']:.1f}% in {src}, {when}."
+            return f"{who}'s job approval {stands} at {v['Approve']:.1f}% in {src}{when}."
         net = f"{v['Approve'] - v['Disapprove']:+.1f}".replace("-", "−")
-        return f"{who}'s job approval stands at {v['Approve']:.1f}% approve and {v['Disapprove']:.1f}% disapprove (net {net}) in {src}, {when}."
+        return f"{who}'s job approval {stands} at {v['Approve']:.1f}% approve and {v['Disapprove']:.1f}% disapprove (net {net}) in {src}{when}."
     if race.kind == "primary":
         top = og_cards.ranked(ra)
         contest = race.title.removesuffix(" Polls").replace("Primary", "primary")
@@ -191,16 +211,16 @@ def answer_sentence(race: config.Race, ra: average.RaceAverage, as_of: date) -> 
             lead = f"{top[0]} leads the {contest} with {v[top[0]]:.1f}%"
             rest = top[1:3]
         behind = f", ahead of {' and '.join(f'{c} ({v[c]:.1f}%)' for c in rest)}" if rest else ""
-        return f"{lead} in {src}{behind}, {when}."
+        return f"{lead} in {src}{behind}{when}."
     a, b = race.candidates[:2]
     if a not in v or b not in v:
         return ""
     what = "on the generic congressional ballot" if race.kind == "generic" else "in a hypothetical 2028 matchup"
     if f"{v[a]:.1f}" == f"{v[b]:.1f}":
-        return f"{a} and {b} are tied at {v[a]:.1f}% {what}, according to {src}, {when}."
+        return f"{a} and {b} are tied at {v[a]:.1f}% {what}, according to {src}{when}."
     lead, trail = (a, b) if v[a] > v[b] else (b, a)
     verb = "lead" if race.kind == "generic" else "leads"  # "Democrats lead", "Newsom leads"
-    return f"{lead} {verb} {trail} {v[lead]:.1f}% to {v[trail]:.1f}% {what}, according to {src}, {when}."
+    return f"{lead} {verb} {trail} {v[lead]:.1f}% to {v[trail]:.1f}% {what}, according to {src}{when}."
 
 
 FRESH_DAYS = 7  # "Today" in a title only while a poll has ended this recently
@@ -231,12 +251,14 @@ def seo_title(race: config.Race, ra: average.RaceAverage, as_of: date, certified
     return f"{short_name(a)} vs. {short_name(b)} 2028 Polls{today}: {lead} ({when})"
 
 
-def faq_items(race: config.Race, ra: average.RaceAverage, answer: str) -> list[tuple[str, str]]:
+def faq_items(race: config.Race, ra: average.RaceAverage, answer: str, as_of: date | None = None) -> list[tuple[str, str]]:
     """Questions and plain-text answers shown at the foot of an average page and marked up as FAQPage."""
     if not ra.values:
         return []
+    old = stale_since(ra, as_of or ra.as_of)
+    who = race.short_title.removesuffix(" approval")
     first = {
-        "approval": f"What is {race.short_title.removesuffix(' approval')}'s approval rating today?",
+        "approval": f"What was {who}'s approval rating in the latest polls?" if old else f"What is {who}'s approval rating today?",
         "generic": "Who leads the generic congressional ballot?",
         "general": f"Who leads the {race.title.removeprefix('2028 Presidential Election Polls: ')} 2028 polls?",
         "primary": f"Who is leading the {race.title.removesuffix(' Polls').replace('Primary', 'primary')}?",
@@ -244,23 +266,29 @@ def faq_items(race: config.Race, ra: average.RaceAverage, answer: str) -> list[t
     items = [(first, answer)]
     trend = ra.trend.get(race.candidates[0], [])
     month = next((v for d, v in reversed(trend) if (ra.as_of - d).days >= 30), None)
-    if race.kind == "approval" and month is not None:
-        change = ra.values["Approve"] - month
+    # without a poll in the last month the average cannot move, which is not the same as "unchanged"
+    if race.kind == "approval" and old and (ra.as_of - old).days >= 30:
         items.append(("How has it changed over the last month?",
-                      f"Approval is {abs(change):.1f} points {'higher' if change > 0 else 'lower'} than 30 days ago, when the average stood at {month:.1f}%."
-                      if abs(change) >= 0.05 else f"It is unchanged from 30 days ago, at {month:.1f}%."))
+                      f"We can't say yet: our data has no poll that ended after {old.strftime('%B %-d, %Y')}."))
+    elif race.kind == "approval" and month is not None:
+        change = ra.values["Approve"] - month
+        moved = (f"approval is {abs(change):.1f} points {'higher' if change > 0 else 'lower'} than 30 days ago, when the average stood at {month:.1f}%."
+                 if abs(change) >= 0.05 else f"it is unchanged from 30 days ago, at {month:.1f}%.")
+        items.append(("How has it changed over the last month?",
+                      f"In polls completed through {old.strftime('%B %-d, %Y')}, {moved}" if old else moved[0].upper() + moved[1:]))
     items += [
         ("How is this average calculated?",
          f"Every poll is weighted by how recent it is (a {race.half_life_days}-day half-life), its sample size, the pollster's track "
          "record and how often the firm publishes, so a daily tracker can't dominate. The method is fully described on the "
          "methodology page and can be reproduced from the open data."),
         ("Which polls are included?",
-         f"Every public national poll we can source, {ra.n_polls_total} on record for this page and {ra.n_polls} carrying weight today. "
-         "Each row in the table links to the pollster's own release; adult, registered-voter and likely-voter polls all count, but a poll released for several populations counts once (likely voters first)."),
+         f"Every public national poll we can source, {ra.n_polls_total} on record for this page and {ra.n_polls} carrying weight in the average. "
+         "Each row in the table links to its source: the pollster's own release where we have it, otherwise the Wikipedia table that lists the poll. Adult, registered-voter and likely-voter polls all count, but a poll released for several populations counts once (likely voters first)."),
         ("How often is it updated?",
          "Automatically, several times a day: new polls are collected, checked and added, and the average and chart are recomputed."),
         ("Can I use this data?",
-         "Yes. Every poll is free to download as CSV, and every average as JSON, under CC BY 4.0. Please credit ElectionsUSA with a link."),
+         "Yes, for free. The averages we compute are CC BY 4.0: please credit ElectionsUSA with a link. Poll rows compiled from "
+         "Wikipedia, marked in the CSV, are CC BY-SA 4.0."),
     ]
     return items
 
@@ -270,8 +298,9 @@ def faq_ld(items: list[tuple[str, str]]) -> dict:
         {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]}
 
 
-def related_averages(race: config.Race, averages: dict[str, average.RaceAverage]) -> list[dict]:
+def related_averages(race: config.Race, averages: dict[str, average.RaceAverage], as_of: date | None = None) -> list[dict]:
     """Other averages to read next, with their current number, plus the scorecard and the map."""
+    today = as_of or averages[race.id].as_of
     out = []
     for r in config.RACES:
         ra = averages[r.id]
@@ -281,7 +310,7 @@ def related_averages(race: config.Race, averages: dict[str, average.RaceAverage]
             lead = og_cards.ranked(ra)[0]
             value = f"{short_name(lead)} {ra.values[lead]:.1f}%"
         elif r.kind == "approval":
-            value = f"{ra.values['Approve']:.1f}% approve"
+            value = dated_value(f"{ra.values['Approve']:.1f}% approve", ra, today)
         else:
             value = signed(ra.margin, short_name(r.candidates[0]), short_name(r.candidates[1]))
         out.append(dict(title=r.short_title, path=f"/{r.slug}/", value=value))
@@ -316,11 +345,13 @@ def explore_links(averages: dict[str, average.RaceAverage], as_of: date) -> list
         if not ra or not ra.values:
             return empty
         value, note = og_cards.headline(race, ra)
-        return f"{value} {note}".strip()
+        value = f"{value} {note}".strip()
+        return dated_value(value, ra, as_of) if race.kind == "approval" else value
     return [
         dict(title="Trump approval rating", path="/approval/trump/", value=figure("approval-trump-2", "Latest average")),
         dict(title="2028 Democratic primary", path="/2028/democratic-primary/", value=figure("dem-primary-2028", "Polling average")),
         dict(title="2028 Republican primary", path="/2028/republican-primary/", value=figure("gop-primary-2028", "Polling average")),
+        dict(title="2028 election hub", path="/2028/", value="Every 2028 average, the calendar and the map"),
         dict(title="Who is running in 2028?", path="/2028/candidates/", value="Candidates and their standing"),
         dict(title="2028 electoral map", path="/2028/map/", value="Make your own forecast"),
         dict(title="Pollster scorecard", path="/pollsters/", value="Which pollster is most accurate?"),
@@ -442,8 +473,8 @@ def dataset_ld(race: config.Race, path: str, as_of: date, start: date | None = N
         "spatialCoverage": place_ld(),
         **({"temporalCoverage": f"{start.isoformat()}/{as_of.isoformat()}"} if start else {}),
         "distribution": [
+            # polls.csv is its own Dataset on /data/, under Wikipedia's share-alike licence
             {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": f"{base}/api/{race.id}.json"},
-            {"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": f"{base}/data/polls.csv"},
         ],
     }
 
@@ -742,6 +773,8 @@ def build_2028_hubs(render, summaries: list[dict], race_lastmod: dict[str, date 
                   dict(title="2028 presidential matchups", path="/2028/president/", value=f"{len(matchups)} head-to-head averages"),
                   dict(title="2028 electoral map", path="/2028/map/", value="Make your own forecast"),
                   dict(title="2028 primary calendar", path="/2028/calendar/", value="South Carolina votes first, Jan 22"),
+                  dict(title="2028 debates", path="/2028/debates/", value="12 Democratic debates planned from June 2027"),
+                  dict(title="2028 Senate elections", path="/2028/senate/", value="The 35 seats on the ballot"),
                   dict(title="Prediction markets", path="/markets/", value="Odds vs. the polls"),
                   dict(title="Countdown", path="/countdown/", value=f"{(config.ELECTION_DAY_2028 - as_of).days} days to go")],
            title="2028 Election Polls, Primaries, Map and Calendar", description=answer, crumb="2028 election", lastmod=newest(all_2028))
@@ -749,6 +782,65 @@ def build_2028_hubs(render, summaries: list[dict], race_lastmod: dict[str, date 
                  q="2028 president presidential election general matchup head to head polls hub all"),
             dict(t="2028 election hub", u="/2028/", k="Hub", s="Every 2028 average, the primary calendar, map and odds",
                  q="2028 election hub overview primaries president all averages")]
+
+
+SENATE_PLANS = {"running": "Running", "signalled": "Likely to run", "retiring": "Retiring", "undecided": "Undecided", "none": "No statement found",
+                "special": "Open special election"}
+
+
+def build_senate_2028(render, dist: Path, states: dict[str, history.StateHistory], as_of: date) -> list[dict]:
+    """/2028/senate/: the seats on the 2028 ballot, who holds them, how close the last race was and who is running again.
+    Rows come from data/elections/2028-senate.csv, each with its sources. No ratings and no forecasts."""
+    path = config.DATA_DIR / "elections" / "2028-senate.csv"
+    by_po = {st.po: st for st in states.values()}
+    seats = []
+    for r in pd.read_csv(path, dtype={"statement_date": str}).fillna("").to_dict("records"):
+        st = by_po[r["state_po"]]
+        day = datetime.strptime(r["statement_date"], "%Y-%m-%d").strftime("%b %-d, %Y") if r["statement_date"] else ""
+        seats.append(dict(r, state=st.name, path=f"{st.path}#senate", plan_label=SENATE_PLANS[r["plan"]], day=day, special=r["plan"] == "special"))
+    seats.sort(key=lambda s: s["state"])
+    held = {p: sum(s["party"] == p for s in seats) for p in "RD"}
+    retiring = [s for s in seats if s["plan"] == "retiring"]
+    close = sorted((s for s in seats if s["margin"] < 5), key=lambda s: s["margin"])
+    answer = (f"{len(seats)} U.S. Senate seats are up on November 7, 2028: {held['R']} held by Republicans and {held['D']} by Democrats. "
+              f"That is the 34 seats of Class 3 plus a special election in Tennessee.")
+    closest = "; ".join(f"{s['state']} ({s['incumbent']}, {s['margin']:.1f} points in {s['last_election'][:4]})" for s in close)
+    faq = [("How many Senate seats are up in 2028?", answer),
+           ("Which 2028 Senate seats were closest last time?", f"{len(close)} were decided by less than 5 points: {closest}. A close past result is not a forecast."),
+           ("Which senators are not running in 2028?",
+            f"As of {config.SENATE_2028_CHECKED}, {', '.join(s['incumbent'] + ' (' + s['state'] + ')' for s in retiring)} "
+            f"{'is the only incumbent' if len(retiring) == 1 else 'are the incumbents'} we found to have announced a retirement. "
+            "In Tennessee, Marsha Blackburn is leaving the Senate after being elected governor."),
+           ("Who controls the Senate until then?", "The Senate that convenes on January 3, 2027 has 54 Democrats, 2 independents who caucus with them and 44 Republicans, "
+            "after the 2026 elections.")]
+    checked = datetime.strptime(config.SENATE_2028_CHECKED, "%B %d, %Y").date()
+    shutil.copy(path, dist / "data" / "2028-senate.csv")
+    render("senate_2028.html", "/2028/senate/", seats=seats, close=close, answer=answer, faq=faq, ld_faq=faq_ld(faq), checked=config.SENATE_2028_CHECKED,
+           title="2028 Senate Elections: All 35 Seats and Who Is Running", description=answer, crumb="2028 Senate", trail=[HUB_2028],
+           lastmod=min(checked, as_of))
+    return [dict(t="2028 Senate elections", u="/2028/senate/", k="Senate", s=f"All {len(seats)} seats, incumbents and last margins",
+                 q="2028 senate elections seats up class 3 map incumbents retiring running " + " ".join(s["state"] for s in seats))]
+
+
+def build_debates_2028(render, as_of: date) -> list[dict]:
+    """/2028/debates/: what each party has announced about its 2028 debates, and what it has not."""
+    answer = ("The Democratic National Committee plans 12 presidential primary debates, five in 2027 and seven in 2028. The first is planned for "
+              "June 2027. The Republican National Committee has not announced a debate schedule.")
+    faq = [("When is the first 2028 presidential debate?", "The first Democratic primary debate is planned for June 2027 and the second for July 2027. "
+            "The DNC says it will give exact dates, places and entry rules for both in January 2027. No Republican debate is scheduled."),
+           ("How many Democratic primary debates will there be?", "Twelve in the DNC's initial plan of November 23, 2026: five in 2027 and seven in 2028, "
+            "with the last planned for March 2028. The party can still change the plan."),
+           ("How do candidates qualify?", "For the Democratic debates, through polling and other measures such as grassroots fundraising. The exact thresholds are not "
+            "published yet. The DNC allows at most 20 candidates. If the field is large, early debates may run over two nights with a line-up drawn at random."),
+           ("When are the Republican primary debates?", "No schedule or entry rules have been announced. In an interview on November 12, 2026, President Trump suggested "
+            "starting in about a year, but the decision belongs to the party."),
+           ("When are the general-election debates?", "None are scheduled. No dates, places or sponsor have been announced for the fall of 2028.")]
+    checked = datetime.strptime(config.DEBATES_CHECKED, "%B %d, %Y").date()
+    render("debates_2028.html", "/2028/debates/", answer=answer, faq=faq, ld_faq=faq_ld(faq), checked=config.DEBATES_CHECKED,
+           title="2028 Presidential Debate Schedule: Dates and Rules", description=answer, crumb="2028 debates", trail=[HUB_2028],
+           lastmod=min(checked, as_of))
+    return [dict(t="2028 presidential debates", u="/2028/debates/", k="Debates", s="12 Democratic debates planned from June 2027; no Republican schedule yet",
+                 q="2028 presidential debate debates schedule dates first debate democratic republican primary qualify rules when")]
 
 
 STATUS_LABELS = {"declared": "Declared", "exploratory": "Exploratory committee", "ruled out": "Ruled out", "not declared": "Not declared"}
@@ -820,6 +912,13 @@ def build_candidates(render, summaries: list[dict], race_lastmod: dict[str, date
     return index
 
 
+def with_subject(name: str, note: str) -> str:
+    """A candidate-table note ('Said in May: ...', 'Asked about 2028, said ...') as a sentence that names its speaker."""
+    if note.startswith("Asked ") and ", said" in note:
+        return note.replace(", said", f", {name} said", 1)
+    return f"{name} {note[0].lower()}{note[1:]}"
+
+
 def build_candidate_profile(render, row: dict, group: dict, primary: dict, summaries: list[dict],
                             race_lastmod: dict[str, date | None], as_of: date, checked: date, markets: list[dict]) -> dict:
     """/2028/candidates/<name>/: status, primary standing and trend, head-to-head matchups and market odds."""
@@ -843,17 +942,18 @@ def build_candidate_profile(render, row: dict, group: dict, primary: dict, summa
                                  value=signed(a.margin, short_name(r.candidates[0]), short_name(r.candidates[1])), n_polls=a.n_polls))
     odds = [dict(title=m["market"]["title"], pct=r["polymarket"], latest=m["latest"])
             for m in markets for r in m["rows"] if r["outcome"] == name]
+    odds_hidden = [m["market"]["title"] for m in markets if name in m["hidden"]]
     standing = (f"In national polls of the {party} primary, {name} is {pollsters.ordinal(row['rank'])} of {len(group['rows'])} "
                 f"at {row['avg']:.1f}% in the ElectionsUSA average") if row["avg"] is not None else f"{name} has no {party} primary polling average yet"
     if row["declared"]:
         status_line = f"{name} has formally declared a 2028 presidential campaign."
     elif row["status"] == STATUS_LABELS["ruled out"]:
-        status_line = f"As of {config.CANDIDATES_CHECKED}, {name} has ruled out a 2028 presidential run."
+        status_line = f"As of {config.CANDIDATES_CHECKED}, {name} is not running for president in 2028."
     else:
         status_line = f"As of {config.CANDIDATES_CHECKED}, {name} has not formally declared a 2028 presidential campaign."
     answer = f"{status_line} {standing}."
     faq = [(f"Is {name} running for president in 2028?",
-            status_line + (f" {row['note']}" if row["note"] else "") + " This page is updated when candidates announce."),
+            status_line + (f" {with_subject(name, row['note'])}" if row["note"] else "") + " This page is updated when candidates announce."),
            (f"How is {name} polling in the 2028 {party} primary?",
             standing + (f", {'up' if change > 0 else 'down'} {abs(change):.1f} points from a month earlier" if change is not None and round(change, 1) != 0 else "")
             + f". The average weights {group['n_polls']} national polls by recency, sample size and pollster record.")]
@@ -861,14 +961,15 @@ def build_candidate_profile(render, row: dict, group: dict, primary: dict, summa
         lead = f"{short} leads by {m['margin']:.1f} points" if m["margin"] > 0 else (f"{short_name(m['other'])} leads by {-m['margin']:.1f} points" if m["margin"] < 0 else "the two are tied")
         faq.append((f"How does {name} do against {m['other']} in 2028 polls?", f"In the ElectionsUSA average of national head-to-head polls, {lead}."))
     for o in odds:
-        faq.append((f"What are {name}'s odds in the {o['title'].lower()} market?",
+        faq.append((f"What are {name}'s odds in the {o['title']} market?",
                     f"Polymarket traders priced {name} at {o['pct']:.1f}% on {o['latest']:%B %-d, %Y}. Market prices are bets, not polls."))
     path = row["path"]
     lastmod = min(max([checked, *(race_lastmod.get(s["race"].id) or date.min for s in [primary] + [x for x in summaries if x["path"] in {m["path"] for m in matchups}])]), as_of)
     base = config.SITE["url"]
     person = {"@context": "https://schema.org", "@type": "ProfilePage", "url": f"{base}{path}",
               "mainEntity": {"@type": "Person", "name": name, **({"image": base + row["photo"]["src"]} if row["photo"] else {})}}
-    render("candidate.html", path, row=row, party=party, primary=primary, change=change, chart=chart, matchups=matchups, odds=odds,
+    render("candidate.html", path, row=row, party=party, primary=primary, change=change, chart=chart, matchups=matchups, odds=odds, odds_hidden=odds_hidden,
+           stale_snapshots=check_data.STALE_PRICE_SNAPSHOTS,
            answer=answer, faq=faq, ld_faq=faq_ld(faq), ld_person=person, checked=config.CANDIDATES_CHECKED,
            title=f"Is {name} Running for President in 2028? Polls and Odds", description=answer,
            crumb=name, trail=[HUB_2028, ("2028 candidates", "/2028/candidates/")], lastmod=lastmod)
@@ -1131,9 +1232,9 @@ def pollster_title(p: pollsters.Pollster) -> str:
 
     Pollster pages are found mostly by the firm's own name ("rrh elections", "clarity elections"), so the title
     opens with it, then says what the page adds: the accuracy rating, the bias and the polls themselves."""
-    shapes = ([f"{p.name} Polls: Accuracy Rating, Bias and Latest Results", f"{p.name} Polls: Accuracy, Bias and Latest Results",
-               f"{p.name} Polls: Accuracy and Bias", f"{p.name} Polls"] if p.rated else
-              [f"{p.name} Polls: Every Recent Result", f"{p.name} Polls"])
+    name = p.name if re.search(r"\bpoll(s|ing)?$", p.name, re.I) else f"{p.name} Polls"  # never "St. Pete Polls Polls"
+    shapes = ([f"{name}: Accuracy Rating, Bias and Latest Results", f"{name}: Accuracy, Bias and Latest Results",
+               f"{name}: Accuracy and Bias", name] if p.rated else [f"{name}: Every Recent Result", name])
     return next((t for t in shapes if len(t) <= TITLE_MAX), shapes[-1])
 
 
@@ -1245,6 +1346,7 @@ def build(as_of: date | None = None) -> Path:
     shutil.copytree(config.STATIC_DIR, dist / "static")
     shutil.copy(config.ROOT / "assets" / "social" / "x-avatar.png", dist / "static" / "img" / "logo.png")
     write_icons(dist)
+    hand_checked = set(polls.loc[polls["source_type"] == "manual", "race_id"])
     portraits = photos.build(dist)  # after the static copy, which would otherwise replace them
     (dist / "api").mkdir()
     (dist / "data").mkdir()
@@ -1288,7 +1390,7 @@ def build(as_of: date | None = None) -> Path:
     cycle_rows = accuracy.poll_rows(accuracy.final_polls(polls), result, pollster_path)
 
     # every average first, so any page can point at another (the midterm block, related averages)
-    averages = {race.id: average.compute_race(polls, race, ratings, as_of=race_as_of(race, as_of)) for race in config.RACES}
+    averages = {race.id: average.latest_or_last(polls, race, ratings, as_of=race_as_of(race, as_of)) for race in config.RACES}
     env.globals["midterm"] = midterm_context(averages, as_of, result)
     env.globals["explore_links"] = explore_links(averages, as_of)
     summaries = []
@@ -1304,26 +1406,31 @@ def build(as_of: date | None = None) -> Path:
         og_image = None
         if ra.values:
             colors = primary_colors(race, sorted(ra.values, key=ra.values.get, reverse=True)[:5]) if race.kind == "primary" else race_colors(race)
-            (dist / "og" / f"{race.id}.png").write_bytes(og_cards.race_image(race, ra, colors, as_of))
+            (dist / "og" / f"{race.id}.png").write_bytes(og_cards.race_image(race, ra, colors, as_of, stale_since(ra, race_as_of(race, as_of))))
             og_image = f"/og/{race.id}.png"
         # a page changes meaningfully when a new poll lands, not every time the build runs
         latest_poll = min(pd.Timestamp(ra.latest_end_date).date(), as_of) if ra.latest_end_date is not None else None
         race_lastmod[race.id] = latest_poll
-        answer = answer_sentence(race, ra, ra.as_of)
+        today = race_as_of(race, as_of)
+        answer = answer_sentence(race, ra, today)
         answers[race.id] = answer
-        faq = faq_items(race, ra, answer)
+        faq = faq_items(race, ra, answer, today)
+        limit = check_data.STALE_AFTER.get(race.kind)
+        no_new = latest_poll if limit and race.kind != "generic" and latest_poll and (today - latest_poll).days > limit else None
         thin = bool(ra.values) and ra.n_polls < THIN_POLLS
         vs = dict(result=result) if race.id == MIDTERM_RACE and as_of >= config.MIDTERM_DAY_2026 else None
         if vs and result:  # a new count changes the page as much as a new poll would
             race_lastmod[race.id] = max(latest_poll or result.as_of, result.as_of)
         render("race.html", f"/{race.slug}/", race=race, avg=ra, table=table, charts=ch, colors=race_colors(race),
-               thin=thin, noindex=thin, max_rows=MAX_TABLE_ROWS, people=race_people(race, ra, portraits), vs=vs, latest_poll=latest_poll,
+               thin=thin, noindex=thin or not ra.values, max_rows=MAX_TABLE_ROWS, people=race_people(race, ra, portraits), vs=vs, latest_poll=latest_poll, stale=stale_since(ra, today), no_new=no_new,
+               hand_checked=race.id in hand_checked,
                shown=shown, title=seo_title(race, ra, as_of, bool(vs and result and not result.preliminary)), description=answer or race.description, answer=answer,
-               faq=faq, ld_faq=faq_ld(faq) if faq else None, related=related_averages(race, averages),
+               faq=faq, ld_faq=faq_ld(faq) if faq else None, related=related_averages(race, averages, as_of),
                crumb=race.short_title, trail=race_trail(race), og_image=og_image, lastmod=race_lastmod[race.id],
                ld_dataset=dataset_ld(race, f"/{race.slug}/", race_lastmod[race.id] or as_of,
                                      ra.polls["end_date"].min() if ra.polls is not None and not ra.polls.empty else None))
         api = dict(race_id=race.id, title=race.title, as_of=as_of.isoformat(), method="https://electionsusa.org/methodology/",
+                   latest_poll_end=latest_poll.isoformat() if latest_poll else None, average_as_of=ra.as_of.isoformat(),
                    average=ra.values, margin=ra.margin, n_polls_weighted=ra.n_polls, n_polls_total=ra.n_polls_total,
                    trend={c: [(d.isoformat(), v) for d, v in s] for c, s in ra.trend.items()},
                    polls=[{k: v for k, v in row.items() if k != "pollster_path"} for row in table])
@@ -1364,6 +1471,8 @@ def build(as_of: date | None = None) -> Path:
     index += build_map_builder(render, dist, states, nation, as_of)
     index += build_midterm_hub(render, averages, states, as_of, result)
     index += build_2028_hubs(render, summaries, race_lastmod, as_of)
+    index += build_senate_2028(render, dist, states, as_of)
+    index += build_debates_2028(render, as_of)
     index += build_candidates(render, summaries, race_lastmod, as_of, mk_ctx, portraits)
     acc_finder, analysis_feed = build_accuracy_and_analysis(render, dist, polls, averages, pollster_path, result, as_of)
     index += acc_finder
@@ -1409,7 +1518,7 @@ def build(as_of: date | None = None) -> Path:
                        f"Tuesday, November 7, 2028. Live countdown and the 2028 primary calendar.")
     cal_answer = ("South Carolina holds the first 2028 Democratic primary on January 22, 2028, followed by Nevada, New Hampshire, "
                   "New Mexico, Michigan and Virginia in February, under the calendar the DNC approved on August 15, 2026. "
-                  "Republicans plan to start in Iowa, but no Republican dates are set. Super Tuesday is March 7, 2028.")
+                  "Republicans will keep Iowa first, but no Republican dates are set. Super Tuesday is March 7, 2028.")
     render("calendar.html", "/2028/calendar/", calendar=config.PRIMARY_CALENDAR_2028, answer=cal_answer, checked=config.CALENDAR_CHECKED,
            title="2028 Primary Calendar: South Carolina Votes First on Jan 22", description=cal_answer,
            lastmod=min(datetime.strptime(config.CALENDAR_CHECKED, "%B %d, %Y").date(), as_of))

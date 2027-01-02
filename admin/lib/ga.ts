@@ -2,7 +2,7 @@ import "server-only";
 import { BetaAnalyticsDataClient } from "@google-analytics/data";
 import { getVercelOidcToken } from "@vercel/oidc";
 import { ExternalAccountClient } from "google-auth-library";
-import type { Dashboard, Range, Row, Totals } from "./types";
+import { AD_DATA_SINCE, type Dashboard, type Range, type Row, type Totals } from "./types";
 import { sampleDashboard } from "./sample";
 
 // GA4_PROPERTY_ID: the numeric property id (GA4 > Admin > Property details).
@@ -55,6 +55,10 @@ async function fetchDashboard(range: Range): Promise<Dashboard> {
   const current = { startDate: `${range - 1}daysAgo`, endDate: "today", name: "current" };
   const previous = { startDate: `${range * 2 - 1}daysAgo`, endDate: `${range}daysAgo`, name: "previous" };
 
+  // Page views from before the AdSense link would only dilute revenue per 1,000 views.
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+  const adRange = daysAgo(range - 1) < AD_DATA_SINCE ? { ...current, startDate: AD_DATA_SINCE } : current;
+
   const top = (dimension: string, metric: string, limit: number) =>
     ga.runReport({
       property,
@@ -93,7 +97,7 @@ async function fetchDashboard(range: Range): Promise<Dashboard> {
     }),
     ga.runReport({
       property,
-      dateRanges: [current],
+      dateRanges: [adRange],
       dimensions: [{ name: "pagePath" }],
       metrics: [{ name: "totalAdRevenue" }, { name: "screenPageViews" }],
       orderBys: [{ metric: { metricName: "totalAdRevenue" }, desc: true }],
@@ -142,6 +146,11 @@ async function fetchDashboard(range: Range): Promise<Dashboard> {
     days.push({ date, users: num(m?.[0]?.value), views: num(m?.[1]?.value), revenue: num(m?.[2]?.value) });
   }
 
+  // Ad revenue arrives about a day late. Today never counts, and yesterday only once its revenue is in;
+  // otherwise their page views would pull RPM and the monthly pace down.
+  const todayUtc = new Date().toISOString().slice(0, 10);
+  const adDays = days.filter((d) => d.date >= AD_DATA_SINCE && d.date < todayUtc && (d.date < yesterdayUtc || d.revenue > 0));
+
   const rows = (report: typeof channels): Row[] =>
     (report.rows ?? []).map((r) => ({ name: r.dimensionValues![0].value || "(bilinmiyor)", value: num(r.metricValues![0].value) }));
 
@@ -153,6 +162,10 @@ async function fetchDashboard(range: Range): Promise<Dashboard> {
     current: totalsFor("current"),
     previous: totalsFor("previous"),
     currency: totals.metadata?.currencyCode || "USD",
+    adDays: adDays.length,
+    adRevenue: adDays.reduce((s, d) => s + d.revenue, 0),
+    adViews: adDays.reduce((s, d) => s + d.views, 0),
+    adComparable: daysAgo(range * 2 - 1) >= AD_DATA_SINCE,
     daily: days,
     pages: (pages.rows ?? []).map((r) => ({
       path: r.dimensionValues![0].value!,

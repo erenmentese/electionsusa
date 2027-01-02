@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ad, explore %}
+{% block head %}<script type="application/ld+json">{{ ld_faq | tojson }}</script>{% endblock %}
+{% block content %}
+<article>
+<header class="page-head"><p class="kicker">2028 cycle</p><h1>2028 Senate elections</h1>
+<p class="sub">{{ answer }}</p></header>
+<section class="section">
+<div class="section-head"><h2>Every seat on the ballot</h2><a href="/data/2028-senate.csv">Download CSV</a></div>
+<div class="table-scroll">
+<table class="table"><thead><tr><th>State</th><th>Senator</th><th class="num">Last margin</th><th>2028 plans</th></tr></thead>
+<tbody>{% for s in seats %}<tr><td><a href="{{ s.path }}"><b>{{ s.state }}</b></a>{% if s.special %}<br><span class="muted small">special</span>{% endif %}</td><td>{{ s.incumbent }} ({{ s.party }})</td><td class="num"><a href="{{ s.result_source }}" rel="nofollow noopener">{{ "%.1f" | format(s.margin) }}</a><br><span class="muted small">{{ s.last_election }}</span></td><td><b>{{ s.plan_label }}</b>{% if s.statement %}<br><span class="muted">{{ s.statement }}{% if s.day %} ({{ s.day }}){% endif %}.{% if s.statement_url %} <a href="{{ s.statement_url }}" rel="nofollow noopener">Source</a>{% endif %}</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+</div>
+<p class="muted small">Last margin is the winner's lead over the runner-up, in percentage points, in the most recent election for that seat: the final round where there was a runoff or a ranked-choice count (Georgia, Alaska). In Alaska both finalists were Republicans. "No statement found" means our search turned up none; it does not mean the senator is undecided. Checked {{ checked }}.</p>
+</section>
+{{ ad("senate2028-mid") }}
+<section class="section">
+<h2>The closest seats last time</h2>
+<ul class="related">{% for s in close %}<li><a href="{{ s.path }}"><span class="t">{{ s.state }}: {{ s.incumbent }} ({{ s.party }})</span><span class="v">{{ "%.1f" | format(s.margin) }} points in {{ s.last_election[:4] }}</span></a></li>{% endfor %}</ul>
+<p class="muted small">Seats decided by less than 5 points. We publish no ratings or forecasts, and this list is not one.</p>
+</section>
+<section class="section prose faq" id="faq">
+<h2>Questions</h2>
+{% for q, a in faq %}<h3>{{ q }}</h3><p>{{ a }}</p>{% endfor %}
+</section>
+<section class="section prose"><p>Each state page lists <a href="/states/">every Senate result since 1976</a>. See also the <a href="/2028/">2028 election hub</a> and <a href="/updates/2026-senate-democrats-flip-nine-seats/">how the Senate changed hands in 2026</a>.</p></section>
+{{ explore(path) }}
+</article>
+{% endblock %}

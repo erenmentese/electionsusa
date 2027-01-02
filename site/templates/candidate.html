@@ -42,12 +42,13 @@
 </section>
 {% endif %}
 
-{% if odds %}
+{% if odds or odds_hidden %}
 <section class="section">
   <div class="section-head"><h2>Prediction markets</h2><a href="/markets/">Polls vs. markets →</a></div>
-  <table class="table compact"><thead><tr><th>Market</th><th class="num">Price</th><th>As of</th></tr></thead>
+  {% if odds %}<table class="table compact"><thead><tr><th>Market</th><th class="num">Price</th><th>As of</th></tr></thead>
   <tbody>{% for o in odds %}<tr><td>{{ o.title }}</td><td class="num">{{ "%.1f%%" % o.pct }}</td><td class="muted">{{ o.latest.strftime("%b %-d, %Y") }}</td></tr>{% endfor %}</tbody></table>
-  <p class="muted small">Polymarket prices are what traders pay for a contract that pays out if {{ row.name }} wins; they are bets, not polls.</p>
+  <p class="muted small">Polymarket prices are what traders pay for a contract that pays out if {{ row.name }} wins; they are bets, not polls.</p>{% endif %}
+  {% if odds_hidden %}<p class="muted small">Not shown: the {{ odds_hidden | join(" and the ") }} market, where the price for {{ row.name }} has not moved in our last {{ stale_snapshots }} snapshots. That can mean the contract is closed or not trading.</p>{% endif %}
 </section>
 {% endif %}
 

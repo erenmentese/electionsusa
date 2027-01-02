@@ -14,8 +14,8 @@ import pandas as pd
 from . import average, config
 from .build import load_data, short_name, signed
 
-RACES = ("approval-trump-2", "dem-primary-2028", "gop-primary-2028",
-         "pres-2028-vance-newsom", "pres-2028-vance-ocasio-cortez", "pres-2028-vance-buttigieg")
+# approval, both primaries, then every matchup the site tracks
+RACES = tuple(r.id for kind in ("approval", "primary", "general") for r in config.RACES if r.kind == kind)
 
 
 def summary(race: config.Race, ra: average.RaceAverage) -> tuple[str, float | None]:
@@ -87,6 +87,10 @@ def markdown(polls: pd.DataFrame, ratings, end: date) -> str:
         who = p["pollster"] + (f" / {p['sponsor']}" if p["sponsor"] and p["sponsor"] != p["pollster"] else "")
         size = f", {int(p['sample_size']):,} {p['population']}" if pd.notna(p["sample_size"]) else ""
         lines.append(f"| [{who}]({p['source_url']}){size} | {p['end_date'].strftime('%b %-d')} | {p['race'].short_title} | {p['result']} |")
+    quiet = [config.RACE_BY_ID[r].short_title for r in RACES if r not in {p["race"].id for p in new_polls(polls, end)}]
+    if quiet:
+        lines += ["", f"No new poll in our data: {', '.join(quiet)}. Write it that way: a source that has not been updated "
+                      "looks the same as a week without polls, so never write that no poll ended."]
     return "\n".join(lines)
 
 

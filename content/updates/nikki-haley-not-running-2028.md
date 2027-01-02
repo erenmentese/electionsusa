@@ -12,4 +12,4 @@ Her status on our [2028 candidates page](/2028/candidates/) is now "ruled out". 
 
 Pollsters still include Haley in some 2028 Republican primary polls, so she stays in our [Republican primary average](/2028/republican-primary/) for as long as polls ask about her. Her profile page keeps the date and source of the statement, so an older statement reads as older.
 
-No Republican has formally declared. JD Vance said on November 16 that he would decide "sometime next year", and Marco Rubio said he is "just not going to talk about 2028 anymore."
+No major Republican has formally declared. JD Vance said on November 16 that he would decide "sometime next year", and Marco Rubio said he is "just not going to talk about 2028 anymore."

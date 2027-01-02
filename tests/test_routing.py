@@ -166,6 +166,9 @@ def test_candidate_profiles_reachable_from_nav_race_pages_and_hubs(site):
         if not race.slug.startswith("2028/") or not people:
             continue
         page = (site / race.slug / "index.html").read_text()
+        if "No qualifying polls yet" in page:  # a new matchup waits outside the sitemap for its first poll
+            assert 'content="noindex, follow"' in page and f"/{race.slug}/</loc>" not in (site / "sitemap.xml").read_text()
+            continue
         for name in people:  # every candidate on a 2028 race page links to their profile
             assert f'href="/2028/candidates/{pollsters.slugify(name)}/"' in page, (race.slug, name)
             if credits.get(name, {}).get("license_url"):  # and a CC photo shown there carries its licence
@@ -184,9 +187,9 @@ def test_footer_links_the_x_account_on_every_page(site):
 
 def test_candidate_pages_carry_dated_sourced_statements(site):
     jr = (site / "2028" / "candidates" / "donald-trump-jr" / "index.html").read_text()
-    assert "As of December 4, 2026, Donald Trump Jr. has not formally declared" in jr and "ZERO interest" in jr
+    assert f"As of {config.CANDIDATES_CHECKED}, Donald Trump Jr. has not formally declared" in jr and "ZERO interest" in jr
     haley = (site / "2028" / "candidates" / "nikki-haley" / "index.html").read_text()
-    assert "Nikki Haley has ruled out a 2028 presidential run." in haley
+    assert "Nikki Haley is not running for president in 2028." in haley
     assert "Ruled out" in (site / "2028" / "candidates" / "index.html").read_text()
     # every statement says when it was made, so an old one reads as old
     assert all(re.search(r"20\d\d", note) for _, note, _ in config.CANDIDATE_STATUS_2028.values() if note.startswith(("Said", "Posted")))

@@ -47,6 +47,10 @@ export function sampleDashboard(range: Range): Dashboard {
     current: cur,
     previous: totals(prevDays),
     currency: "USD",
+    adDays: range,
+    adRevenue: cur.revenue,
+    adViews: cur.views,
+    adComparable: true,
     daily: curDays,
     earners: [
       ["/", 0.29],

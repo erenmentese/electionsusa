@@ -58,7 +58,7 @@ def poll_groups(polls: pd.DataFrame) -> pd.DataFrame:
              for r, st, en, f, p, s in zip(meta["race_id"], meta["start_date"], meta["end_date"], firm, meta["pollster"], sponsor)]
     vals = polls.pivot_table(index="poll_id", columns="candidate", values="pct", aggfunc="first")
     out = pd.DataFrame({"group": group, "pop_rank": meta["population"].fillna("").map(lambda p: POPULATION_ORDER.get(p, 3)),
-                        "has_n": meta["sample_size"].notna(), "fetched": meta["fetched_at"].fillna("").astype(str)}, index=meta.index)
+                        "manual": meta["source_type"].eq("manual"), "has_n": meta["sample_size"].notna(), "fetched": meta["fetched_at"].fillna("").astype(str)}, index=meta.index)
     return out.join(vals)
 
 
@@ -72,12 +72,13 @@ def plan(polls: pd.DataFrame) -> dict[str, tuple[str, str]]:
     if polls.empty:
         return {}
     g = poll_groups(polls)
-    cands = [c for c in g.columns if c not in ("group", "pop_rank", "has_n", "fetched")]
+    cands = [c for c in g.columns if c not in ("group", "pop_rank", "manual", "has_n", "fetched")]
     drop: dict[str, tuple[str, str]] = {}
     for _, rows in g.groupby("group", sort=False):
         if len(rows) < 2:
             continue
-        rows = rows.sort_values(["pop_rank", "has_n", "fetched"], ascending=[True, False, False])
+        # of two copies the hand-checked one stays, then the one with a sample size, then the newer
+        rows = rows.sort_values(["pop_rank", "manual", "has_n", "fetched"], ascending=[True, False, False, False])
         kept: list[str] = []
         for pid, r in rows.iterrows():
             if not kept:

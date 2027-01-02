@@ -68,9 +68,11 @@ Alternative: Cloudflare Pages with build command `pip install -r requirements.tx
 
 ## Data licence
 
-Compiled data is published under CC BY 4.0. Poll numbers are facts attributed to
-their pollster on every row. Historical accuracy data: FiveThirtyEight (CC BY 4.0).
-Wikipedia compilation pages: CC BY-SA 4.0 (used to locate polls; row links point to the pollster's release when cited).
+The averages, trend lines, scorecard and charts are CC BY 4.0. Poll rows compiled from Wikipedia (most of
+`data/polls.csv`, `source_type = wikipedia`) are CC BY-SA 4.0. Poll numbers are facts attributed to their pollster on every row. Historical accuracy data: FiveThirtyEight (CC BY 4.0).
+Row links point to the pollster's release when cited, otherwise to the Wikipedia table.
+
+A national poll missing from Wikipedia can be added by hand in `data/manual_polls.csv` (see `pipeline/manual_polls.py`).
 
 ## X (Twitter) bot
 

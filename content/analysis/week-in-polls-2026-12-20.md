@@ -1,15 +1,18 @@
 ---
 headline: The week in polls: December 14–20, 2026
-dek: A quiet week. Trump approval edged up 0.1 to 37.0% with no new approval polls, and one Echelon Insights survey left the 2028 averages unchanged.
+dek: Trump approval edged up 0.1 to 37.0% with no new approval poll in our data. One Echelon Insights survey left the 2028 averages unchanged.
 published: 2026-12-21
+updated: 2026-12-23
 og: approval-trump-2
 keywords: week in polls weekly roundup december 2026 trump approval 2028 democratic primary republican primary echelon insights harris vance
 ---
-One national survey in the races we track finished fieldwork between December 14 and December 20. Echelon Insights asked about both 2028 primaries. No new approval or matchup poll ended this week. Five of the six averages did not move, and the sixth moved by 0.1 points.
+**Update, December 23:** the numbers and tables below are as published on December 21. Approval polls that ended this week, and an Economist/YouGov poll of [Rubio vs. Harris](/2028/president/rubio-vs-harris/), were added to our data later. The [approval page](/approval/trump/) has the current figure.
+
+One national survey in our data finished fieldwork between December 14 and December 20. Echelon Insights asked about both 2028 primaries. Our sources listed no new approval poll, and no new poll of the three matchups we tracked then. Five of the six averages did not move, and the sixth moved by 0.1 points.
 
 ## Trump approval: 37.0%, up 0.1
 
-The [Trump approval average](/approval/trump/) rose 0.1 points to 37.0% approve, from 36.9% a week earlier. No new approval poll ended this week. A change this small, with no new data, comes from how the average reweights older polls as they age. It is not a sign of movement. See [the ElectionsUSA method](/methodology/) for how polls are weighted.
+The [Trump approval average](/approval/trump/) rose 0.1 points to 37.0% approve, from 36.9% a week earlier. No new approval poll reached our data. A change this small, with no new data, comes from how the average reweights older polls as they age. It is not a sign of movement. See [the ElectionsUSA method](/methodology/) for how polls are weighted.
 
 ## The 2028 primaries: one poll, no change
 
@@ -17,9 +20,9 @@ Echelon Insights ended a survey on December 14. Among 514 likely Democratic prim
 
 Neither average moved. The [Democratic primary average](/2028/democratic-primary/) has Harris ahead at 19.9%, and the [Republican primary average](/2028/republican-primary/) has Vance at 33.0%. Each primary average rests on many polls weighted over a long period, so one survey rarely changes it by a tenth of a point. Primary polling this far out mostly measures name recognition. See [who is running for president in 2028](/2028/candidates/) for what each potential candidate has said.
 
-## Matchups: no new polls
+## Matchups: no new polls of the three we tracked
 
-No new polls of a hypothetical 2028 general election ended this week. The averages are unchanged: [Vance vs. Newsom](/2028/president/vance-vs-newsom/) at Newsom +6.2, [Vance vs. Ocasio-Cortez](/2028/president/vance-vs-ocasio-cortez/) at Ocasio-Cortez +0.6, and [Vance vs. Buttigieg](/2028/president/vance-vs-buttigieg/) at Buttigieg +8.4.
+Our sources listed no new poll of the three hypothetical 2028 matchups we tracked then. The averages are unchanged: [Vance vs. Newsom](/2028/president/vance-vs-newsom/) at Newsom +6.2, [Vance vs. Ocasio-Cortez](/2028/president/vance-vs-ocasio-cortez/) at Ocasio-Cortez +0.6, and [Vance vs. Buttigieg](/2028/president/vance-vs-buttigieg/) at Buttigieg +8.4.
 
 ## The numbers
 
@@ -32,7 +35,7 @@ No new polls of a hypothetical 2028 general election ended this week. The averag
 | [Vance vs. Ocasio-Cortez](/2028/president/vance-vs-ocasio-cortez/) | Ocasio-Cortez +0.6 | Ocasio-Cortez +0.6 | no change |
 | [Vance vs. Buttigieg](/2028/president/vance-vs-buttigieg/) | Buttigieg +8.4 | Buttigieg +8.4 | no change |
 
-Every poll that finished fieldwork this week, newest first, with a link to its source:
+Every poll in our data at publication that finished fieldwork this week, newest first, with a link to its source:
 
 | Poll | Ended | Race | Result |
 |---|---|---|---|

@@ -37,7 +37,8 @@ CANDIDATE_ALIASES = {
     "vance": "JD Vance", "newsom": "Gavin Newsom", "ocasio-cortez": "Alexandria Ocasio-Cortez",
     "ocasio cortez": "Alexandria Ocasio-Cortez", "aoc": "Alexandria Ocasio-Cortez",
     "buttigieg": "Pete Buttigieg", "harris": "Kamala Harris", "shapiro": "Josh Shapiro",
-    "beshear": "Andy Beshear", "booker": "Cory Booker", "rubio": "Marco Rubio",
+    "beshear": "Andy Beshear", "booker": "Cory Booker", "ossoff": "Jon Ossoff",
+    "mark kelly": "Mark Kelly", "pritzker": "JB Pritzker", "rubio": "Marco Rubio",
     "desantis": "Ron DeSantis", "trump jr": "Donald Trump Jr.", "haley": "Nikki Haley",
     "kennedy": "Robert F. Kennedy Jr.", "approve": "Approve", "disapprove": "Disapprove",
     "democrat": "Democrats", "democratic": "Democrats", "republican": "Republicans",
@@ -123,12 +124,15 @@ def parse_sample(text: str) -> tuple[float | None, str]:
     return (float(n.group(1)) if n else None), pop
 
 
+FULL_NAME_ONLY = {"Mark Kelly"}  # another possible candidate shares the surname (Laura Kelly)
+
+
 def match_candidate(header: str, race: config.Race) -> str | None:
     h = re.sub(r"\[.*?\]", "", str(header)).strip().lower()
     # longest names first so "Disapprove" is not swallowed by "Approve"
     for cand in sorted(race.candidates, key=len, reverse=True):
         last = cand.split()[-1].lower().rstrip(".")
-        if cand.lower() in h or (last in h and len(last) > 3):
+        if cand.lower() in h or (last in h and len(last) > 3 and cand not in FULL_NAME_ONLY):
             return cand
     for alias, cand in sorted(CANDIDATE_ALIASES.items(), key=lambda kv: len(kv[0]), reverse=True):
         if alias in h and cand in race.candidates:

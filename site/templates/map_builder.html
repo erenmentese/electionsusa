@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import ad %}
+{% from "_macros.html" import ad, explore %}
 {% block head %}
 <script type="application/ld+json">{{ ld_app | tojson }}</script>
 {% endblock %}
@@ -66,6 +66,7 @@
 </section>
 
 {{ ad("map-bottom") }}
+{{ explore(path) }}
 </article>
 <script type="application/json" id="map-data">{{ builder | tojson }}</script>
 {% endblock %}
